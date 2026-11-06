@@ -10,7 +10,7 @@ export function LogoMark({ className = "h-6 w-6", bare = false }: { className?: 
       <rect x="4" y="16.8" width="6.2" height="9.2" rx="1.2" fill={bare ? "#fff" : "#0369a1"} fillOpacity={bare ? 0.7 : 1} />
       <rect x="17.8" y="6" width="6.2" height="9.2" rx="1.2" fill={bare ? "#fff" : "#0284c7"} fillOpacity={bare ? 0.85 : 1} />
       <rect x="17.8" y="16.8" width="6.2" height="9.2" rx="1.2" fill={bare ? "#fff" : "#38bdf8"} fillOpacity={bare ? 0.55 : 1} />
-      <circle cx="14" cy="16" r="2.4" fill={bare ? "#fff" : "#7dd3fc"} fillOpacity={bare ? 0.4 : 1} />
+      <circle cx="14" cy="16" r="2.7" fill={bare ? "#fff" : "#7dd3fc"} fillOpacity={bare ? 0.4 : 1} />
     </svg>
   );
 }

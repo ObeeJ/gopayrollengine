@@ -26,7 +26,7 @@ export function Insights() {
   const tab: Tab = params.get("tab") === "compliance" ? "compliance" : "forecast";
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Insights" subtitle="What is coming, how your team is coping, and whether you are in good order." />
+      <PageHeader eyebrow="Overview of your team" title="Insights" subtitle="What is coming, how your team is coping, and whether you are in good order." />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Insight sections" value={tab} onChange={(t) => router.replace(`/insights${t === "compliance" ? "?tab=compliance" : ""}`)} tabs={[{ id: "forecast", label: "Forecast and reliance" }, { id: "compliance", label: "Compliance" }]} />
       </div>

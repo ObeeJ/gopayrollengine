@@ -20,7 +20,7 @@ const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something 
 export function PolicyAndFunding() {
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader title="Policy & Funding" subtitle="The rules for earned-wage advances and pay, and the account that funds them." />
+      <PageHeader eyebrow="Advances and pay" title="Policy & Funding" subtitle="The rules for earned-wage advances and pay, and the account that funds them." />
       <div className="space-y-6 [&>*]:rise">
         <AdvancePolicy />
         <PayRules />

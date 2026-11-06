@@ -26,8 +26,9 @@ export function WorkerSignIn() {
 
   return (
     <AuthShell heroTitle="Your pay, on your terms." heroBody="See what you have earned, take an advance when you need one, and read your payslips. You are never charged a fee.">
-      <h1 className="text-2xl font-bold text-ink">Staff sign in</h1>
-      <p className="mt-3 text-base text-body">{sent ? "Enter the code we sent to your phone." : "Use the phone number your employer has on file."}</p>
+      <p className="text-base font-light text-body">Haytcharr for staff</p>
+      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Staff sign in</h1>
+      <p className="mt-3 text-base font-light leading-relaxed text-body">{sent ? "Enter the code we sent to your phone." : "Use the phone number your employer has on file."}</p>
       <form
         noValidate
         className="mt-8 space-y-6"

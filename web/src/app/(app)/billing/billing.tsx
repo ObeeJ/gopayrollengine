@@ -15,7 +15,7 @@ export function Billing() {
   const { data, isPending, isError, refetch } = useBillingStatement();
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Billing" subtitle="A few percent of the salaries we move for you. Bank transfer charges are on us, and your staff never pay a fee." />
+      <PageHeader eyebrow="Your plan" title="Billing" subtitle="A few percent of the salaries we move for you. Bank transfer charges are on us, and your staff never pay a fee." />
       {isError && <div className="mt-5"><InlineError message="We couldn't load your billing." onRetry={() => void refetch()} /></div>}
       {isPending ? (
         <Skeleton className="mt-6 h-64 w-full" />

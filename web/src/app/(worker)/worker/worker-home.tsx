@@ -24,7 +24,7 @@ export function WorkerHome() {
   const [tab, setTab] = useState<Tab>("pay");
   return (
     <div>
-      <PageHeader title="My pay" subtitle="What you have earned, and what you can do with it. You are never charged a fee." />
+      <PageHeader eyebrow="Your earnings" title="My pay" subtitle="What you have earned, and what you can do with it. You are never charged a fee." />
       <div className="mt-5">
         <Tabs label="Sections" value={tab} onChange={setTab} tabs={[{ id: "pay", label: "Earned pay" }, { id: "payslips", label: "Payslips" }, { id: "time", label: "Timesheets" }, { id: "plan", label: "Savings & bills" }]} />
       </div>

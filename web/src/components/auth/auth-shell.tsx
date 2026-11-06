@@ -14,8 +14,8 @@ export function AuthShell({
   heroBody: string;
 }) {
   return (
-    <div className="grid min-h-screen grid-cols-1 gap-4 p-0 lg:grid-cols-2 lg:p-4">
-      <div className="flex min-h-screen flex-col px-5 py-6 sm:px-8 lg:min-h-0 lg:px-8">
+    <div className="grid min-h-screen grid-cols-1 bg-white lg:grid-cols-2">
+      <div className="flex min-h-screen flex-col px-5 py-6 sm:px-8 lg:min-h-0 lg:px-24">
         <header>
           <Logo />
         </header>

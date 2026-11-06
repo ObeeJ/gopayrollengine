@@ -33,7 +33,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading}
-      className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg font-bold disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`flex cursor-pointer items-center justify-center gap-2 rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
         size === "md" ? "h-12 px-4 text-base" : "h-10 px-4 text-sm"
       } ${block ? "w-full" : "w-auto"} ${VARIANT[variant]} ${className}`}
       {...rest}

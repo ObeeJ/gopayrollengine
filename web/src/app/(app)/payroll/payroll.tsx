@@ -35,6 +35,7 @@ function PayrollInner() {
   return (
     <div>
       <PageHeader
+        eyebrow="Pay your team"
         title="Payroll"
         subtitle="Run payroll and see exactly who has been paid."
         actions={<Button block={false} size="sm" onClick={() => (isAdmin ? setRun(true) : setDenied(true))}>Run Payroll</Button>}

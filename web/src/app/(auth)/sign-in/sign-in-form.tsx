@@ -57,10 +57,11 @@ export function SignInForm() {
           <Clock size={20} aria-hidden="true" />
         </div>
       )}
-      <h1 className="text-2xl font-bold text-ink">
+      <p className="text-base font-light text-body">Welcome back</p>
+      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">
         {sessionEnded ? "Your session has ended" : "Sign in"}
       </h1>
-      <p className="mt-3 text-base text-body">
+      <p className="mt-3 text-base font-light leading-relaxed text-body">
         {sessionEnded ? "Please enter your details." : "Use the email your company admin set up for you."}
       </p>
 

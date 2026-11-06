@@ -11,7 +11,7 @@ type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
 };
 
 const inputBase =
-  "h-12 w-full rounded-lg border bg-white px-4 text-base text-ink placeholder:text-muted/80 transition-colors";
+  "h-12 w-full rounded-full border bg-white px-4 text-base text-ink placeholder:text-muted/80 transition-colors";
 
 export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextField(
   { label, error, id, ...rest },

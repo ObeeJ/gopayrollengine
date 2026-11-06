@@ -47,6 +47,7 @@ export function Staff() {
   return (
     <div>
       <PageHeader
+        eyebrow="Your team"
         title="Staff"
         actions={
           <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>

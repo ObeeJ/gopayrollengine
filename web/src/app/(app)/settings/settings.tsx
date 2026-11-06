@@ -32,7 +32,7 @@ export function Settings() {
   const [tab, setTab] = useState<"profile" | "access">("profile");
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Settings" />
+      <PageHeader eyebrow="Your account" title="Settings" />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Settings sections" value={tab} onChange={setTab} tabs={[{ id: "profile", label: "Profile" }, { id: "access", label: "Manage Access" }]} />
       </div>

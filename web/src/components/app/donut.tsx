@@ -9,7 +9,7 @@ export function Donut({ slices, size = 208 }: { slices: Slice[]; size?: number }
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label="Payroll outcome chart">
       {total === 0 ? (
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#e6e3f2" strokeWidth="18" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#e0f2fe" strokeWidth="18" />
       ) : (
         slices.map((s, i) => {
           const len = (s.value / total) * c;

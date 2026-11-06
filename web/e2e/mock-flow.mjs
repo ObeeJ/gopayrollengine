@@ -66,7 +66,7 @@ t.check("new staff member appears in the list in naira", (await p.getByText("₦
 // --- payroll ---
 await p.goto(BASE + "/payroll?run=1");
 const dlg = p.getByRole("dialog");
-await dlg.getByText("Prometheus fee").waitFor();
+await dlg.getByText("Haytcharr fee").waitFor();
 await p.waitForFunction(() => document.querySelector("[role=dialog]")?.textContent?.includes("₦15,050.00"));
 t.check("run-payroll modal shows the fee before anything is sent", true);
 await p.screenshot({ path: `${SHOTS}/mock-run-payroll.png` });

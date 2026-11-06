@@ -23,7 +23,7 @@ export function AuthShell({
           <div className="w-full max-w-[400px]">{children}</div>
         </main>
         <footer className="hidden items-center justify-between text-sm text-body lg:flex">
-          <span>© Prometheus 2026</span>
+          <span>© Haytcharr 2026</span>
           <a href="mailto:help@prometheus.com" className="flex items-center gap-2 hover:underline">
             <Mail size={16} aria-hidden="true" />
             help@prometheus.com

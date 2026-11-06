@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/70 bg-white px-4 lg:hidden">
-        <span className="text-sm font-bold">Prometheus</span>
+        <span className="text-sm font-bold">Haytcharr</span>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
           <div className="absolute inset-y-0 right-0 flex w-[280px] flex-col bg-white p-4 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-sm font-bold">Prometheus</span>
+              <span className="text-sm font-bold">Haytcharr</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}

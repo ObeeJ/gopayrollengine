@@ -9,7 +9,7 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: "Prometheus",
+  title: "Haytcharr",
   description: "Pay your staff on time, and know exactly who has been paid.",
 };
 

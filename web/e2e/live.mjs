@@ -108,7 +108,7 @@ t.check("billing statement loads with the rate card", (await page.getByText("3.5
 await page.goto(BASE + "/payroll");
 await page.getByRole("button", { name: "Run Payroll" }).click();
 const dlg = page.getByRole("dialog");
-await dlg.getByText("Prometheus fee").waitFor();
+await dlg.getByText("Haytcharr fee").waitFor();
 await page.waitForFunction(() => /₦4[,\d]*\.00/.test(document.querySelector("[role=dialog]")?.textContent ?? ""), null, { timeout: 15000 });
 const dtxt = await dlg.innerText();
 t.check("run-payroll modal quotes the fee (₦430,000 × 3.5% = ₦15,050)", dtxt.includes("₦430,000.00") && dtxt.includes("₦15,050.00"), dtxt.match(/₦[\d,.]+/g)?.join(" "));

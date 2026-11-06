@@ -12,11 +12,11 @@ export function HeroPanel({ title, body }: { title: string; body: string }) {
         <div className="absolute inset-x-[72px] top-[70px] bottom-14 rounded-sm bg-white shadow-sm">
           <svg viewBox="0 0 420 170" className="h-full w-full p-3">
             <g fill="none" strokeWidth="1.6" strokeLinejoin="round">
-              <polyline stroke="#5fa88c" points="0,60 40,52 80,56 120,42 160,50 200,36 240,44 280,30 320,38 360,26 420,12" />
-              <polyline stroke="#bcdacb" points="0,95 60,92 120,96 180,88 240,84 300,86 360,76 420,66" />
-              <polyline stroke="#0b6b4d" points="0,150 50,140 100,126 150,132 200,138 250,118 300,124 350,104 420,88" />
+              <polyline stroke="#8f7bea" points="0,60 40,52 80,56 120,42 160,50 200,36 240,44 280,30 320,38 360,26 420,12" />
+              <polyline stroke="#d3cbf7" points="0,95 60,92 120,96 180,88 240,84 300,86 360,76 420,66" />
+              <polyline stroke="#5b3fe0" points="0,150 50,140 100,126 150,132 200,138 250,118 300,124 350,104 420,88" />
             </g>
-            <g fontSize="11" fontWeight="600" fill="#3d4a43">
+            <g fontSize="11" fontWeight="600" fill="#43405a">
               {["Jan", "Mar", "May", "Jul", "Sep"].map((m, i) => (
                 <text key={m} x={10 + i * 62} y="166">{m}</text>
               ))}
@@ -34,8 +34,8 @@ export function HeroPanel({ title, body }: { title: string; body: string }) {
               </p>
             </div>
             <svg viewBox="0 0 90 90" className="h-[88px] w-[88px]">
-              <circle cx="45" cy="45" r="36" fill="none" stroke="#bcdacb" strokeWidth="10" />
-              <circle cx="45" cy="45" r="36" fill="none" stroke="#0b6b4d" strokeWidth="10"
+              <circle cx="45" cy="45" r="36" fill="none" stroke="#d3cbf7" strokeWidth="10" />
+              <circle cx="45" cy="45" r="36" fill="none" stroke="#5b3fe0" strokeWidth="10"
                 strokeDasharray="70 226" strokeDashoffset="-20" transform="rotate(-90 45 45)" />
             </svg>
           </div>

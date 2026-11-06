@@ -1,4 +1,4 @@
-# Prometheus web
+# Haytcharr web
 
 Employer dashboard and worker portal for the payroll engine. Next.js 16 (App Router), React 19,
 Tailwind 4, **pnpm**. Forms: react-hook-form + zod. State: zustand. Server data: TanStack Query.

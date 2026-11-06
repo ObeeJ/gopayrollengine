@@ -150,7 +150,7 @@ describe("CountUp", () => {
 
 describe("Donut", () => {
   it("draws one arc per slice, sized in proportion", () => {
-    const { container } = render(<Donut slices={[{ value: 3, color: "#0b6b4d" }, { value: 1, color: "#c62828" }]} />);
+    const { container } = render(<Donut slices={[{ value: 3, color: "#5b3fe0" }, { value: 1, color: "#c62828" }]} />);
     const arcs = container.querySelectorAll("circle");
     expect(arcs).toHaveLength(2);
     const len = (c: Element) => Number(c.getAttribute("stroke-dasharray")!.split(" ")[0]);

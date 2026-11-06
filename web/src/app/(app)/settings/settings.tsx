@@ -161,7 +161,7 @@ function Access() {
           <span data-testid="temp-password">{secret?.password}</span>
           <button type="button" aria-label="Copy password" className="cursor-pointer rounded p-1 text-muted hover:bg-brand-soft hover:text-ink" onClick={() => { void navigator.clipboard?.writeText(secret?.password ?? ""); toast("Copied"); }}><Copy size={16} /></button>
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber"><strong>You will not see this again.</strong> Prometheus never emails passwords. If it is lost, reset it from this page.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber"><strong>You will not see this again.</strong> Haytcharr never emails passwords. If it is lost, reset it from this page.</p>
         <div className="mt-5"><Button data-autofocus onClick={() => setSecret(null)}>I have copied it</Button></div>
       </Modal>
       <NoPermissionModal open={denied} onClose={() => setDenied(false)} action="manage access" />

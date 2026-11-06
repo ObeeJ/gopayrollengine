@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Overview } from "./overview";
 
-export const metadata: Metadata = { title: "Overview · Prometheus" };
+export const metadata: Metadata = { title: "Overview · Haytcharr" };
 
 // These pages sit behind sign-in and render on the client once we know who the
 // person is, so there is no static shell to validate for instant navigation.

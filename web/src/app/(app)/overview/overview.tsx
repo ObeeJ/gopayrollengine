@@ -134,14 +134,14 @@ export function Overview() {
               <div className="flex flex-col items-center gap-6 sm:flex-row">
                 <Donut
                   slices={[
-                    { value: s.paid_items, color: "#0b6b4d" },
-                    { value: waitingItems, color: "#7fb99f" },
+                    { value: s.paid_items, color: "#5b3fe0" },
+                    { value: waitingItems, color: "#a99bf0" },
                     { value: s.failed_items, color: "#c62828" },
                   ]}
                 />
                 <ul className="space-y-2 text-sm text-body">
                   <li><Dot c="bg-brand" /> Paid {s.paid_items} · {formatNaira(s.paid_kobo)}</li>
-                  <li><Dot c="bg-[#7fb99f]" /> Waiting {waitingItems} · {formatNaira(waitingKobo)}</li>
+                  <li><Dot c="bg-[#a99bf0]" /> Waiting {waitingItems} · {formatNaira(waitingKobo)}</li>
                   <li><Dot c="bg-danger" /> Failed {s.failed_items} · {formatNaira(s.failed_kobo)}</li>
                 </ul>
               </div>

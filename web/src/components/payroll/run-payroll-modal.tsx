@@ -60,7 +60,7 @@ export function RunPayrollModal({ open, onClose }: { open: boolean; onClose: () 
         <Line k="Period" v={periodLabel(period)} />
         <Line k="People to be paid" v={staff.isPending ? "…" : `${active.length}${hourlyCount ? ` (${hourlyCount} hourly, paid from approved timesheets)` : ""}`} />
         <Line k="Monthly salaries (estimate)" v={formatNaira(estimate)} />
-        <Line k="Prometheus fee" v={quote.isPending && estimate > 0 ? "…" : formatNaira(fee)} hint="Bank transfer charges are on us." />
+        <Line k="Haytcharr fee" v={quote.isPending && estimate > 0 ? "…" : formatNaira(fee)} hint="Bank transfer charges are on us." />
         <Line k="Paid from" v={funding.isPending ? "…" : funding.data?.account ? `${funding.data.account.account_name} · ${funding.data.account.bank_name}` : "No funding account yet"} />
       </dl>
 

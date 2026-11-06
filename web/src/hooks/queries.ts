@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
@@ -109,6 +110,25 @@ function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: s
   });
 }
 
+/**
+ * One idempotency key per action, kept until that action succeeds. If a request
+ * times out and the person clicks again, the SAME key is re-sent, so the server
+ * runs the action once instead of twice.
+ */
+function useStickyKeys() {
+  const keys = useRef(new Map<string, string>());
+  return async <T,>(action: string, run: (key: string) => Promise<T>): Promise<T> => {
+    let key = keys.current.get(action);
+    if (!key) {
+      key = crypto.randomUUID();
+      keys.current.set(action, key);
+    }
+    const result = await run(key);
+    keys.current.delete(action);
+    return result;
+  };
+}
+
 export type NewEmployee = {
   name: string;
   email: string;
@@ -152,21 +172,27 @@ export const useCreatePayroll = () =>
     [["payrolls"], ["billing"]],
   );
 
-export const useRetryPayroll = () =>
-  useInvalidating((id: string) => api<unknown>(`/payrolls/${id}/retry`, { method: "POST", body: {}, idempotent: true }), [
-    ["payrolls"],
-    ["payroll"],
-  ]);
-
-export const useResolveItem = (payrollId: string) =>
-  useInvalidating(
-    (v: { itemId: string; outcome: "paid" | "failed"; note: string; evidence?: string }) =>
-      api<unknown>(`/payrolls/${payrollId}/items/${v.itemId}/resolve`, {
-        body: { outcome: v.outcome, note: v.note, evidence: v.evidence ?? "" },
-        idempotent: true,
-      }),
+export const useRetryPayroll = () => {
+  const once = useStickyKeys();
+  return useInvalidating(
+    (id: string) => once(`retry:${id}`, (key) => api<unknown>(`/payrolls/${id}/retry`, { method: "POST", body: {}, idempotent: key })),
     [["payrolls"], ["payroll"]],
   );
+};
+
+export const useResolveItem = (payrollId: string) => {
+  const once = useStickyKeys();
+  return useInvalidating(
+    (v: { itemId: string; outcome: "paid" | "failed"; note: string; evidence?: string }) =>
+      once(`resolve:${v.itemId}:${v.outcome}`, (key) =>
+        api<unknown>(`/payrolls/${payrollId}/items/${v.itemId}/resolve`, {
+          body: { outcome: v.outcome, note: v.note, evidence: v.evidence ?? "" },
+          idempotent: key,
+        }),
+      ),
+    [["payrolls"], ["payroll"]],
+  );
+};
 
 export const useReviewTimeEntry = () =>
   useInvalidating(

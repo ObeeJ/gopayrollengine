@@ -56,7 +56,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
           : {}),
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
-      signal: opts.signal,
+      signal: opts.signal ?? AbortSignal.timeout(30_000),
     });
   } catch {
     throw new ApiError(0, "We couldn't reach the server. Check your connection and try again.");

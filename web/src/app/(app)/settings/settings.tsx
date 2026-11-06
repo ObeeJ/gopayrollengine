@@ -119,7 +119,7 @@ function Access() {
                   {u.is_active ? (
                     <Button size="sm" block={false} variant="danger-outline" disabled={self} onClick={() => setConfirm({ user: u, kind: "deactivate" })}>Deactivate</Button>
                   ) : (
-                    <Button size="sm" block={false} variant="secondary" onClick={() => update.mutate({ id: u.id, is_active: true }, { onSuccess: () => toast(`${u.email} reactivated`) })}>Reactivate</Button>
+                    <Button size="sm" block={false} variant="secondary" onClick={() => update.mutate({ id: u.id, is_active: true }, { onSuccess: () => toast(`${u.email} reactivated`), onError: (er) => toast(msg(er), "error") })}>Reactivate</Button>
                   )}
                 </div>
               </li>

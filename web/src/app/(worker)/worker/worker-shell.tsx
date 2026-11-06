@@ -2,7 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+// TODO(auth): re-import useEffect when the guard is wired back: import { useEffect } from "react";
 import { Logo } from "@/components/ui/logo";
 import { useAuth, useSession } from "@/stores/auth";
 
@@ -14,13 +14,15 @@ export function WorkerShell({ children }: { children: React.ReactNode }) {
   const signOut = useAuth((s) => s.signOut);
   const onSignIn = path.startsWith("/worker/sign-in");
 
-  useEffect(() => {
-    if (!ready || onSignIn) return;
-    if (!session || session.role !== "worker") router.replace("/worker/sign-in");
-  }, [ready, session, onSignIn, router]);
+  // TODO(auth): wire this back before shipping:
+  //   useEffect(() => {
+  //     if (!ready || onSignIn) return;
+  //     if (!session || session.role !== "worker") router.replace("/worker/sign-in");
+  //   }, [ready, session, onSignIn, router]);
+  void ready; void session; void router;
 
   if (onSignIn) return <>{children}</>;
-  if (!ready || session?.role !== "worker") return null;
+  // TODO(auth): wire this back: if (!ready || session?.role !== "worker") return null;
 
   return (
     <div className="mx-auto min-h-screen max-w-3xl px-4 pb-16">

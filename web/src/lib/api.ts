@@ -62,7 +62,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     throw new ApiError(0, "We couldn't reach the server. Check your connection and try again.");
   }
 
-  if (res.status === 401 && token && !opts.handle401) {
+  // TODO(auth): wire this back before shipping: on an expired or revoked token, sign out and
+  // send the person to /sign-in. Disabled (`false &&`) so pages can be browsed freely for now.
+  if (false && res.status === 401 && token && !opts.handle401) {
     // Token expired or revoked: send the person to sign in and bring them back.
     useAuth.getState().signOut();
     if (typeof window !== "undefined") {

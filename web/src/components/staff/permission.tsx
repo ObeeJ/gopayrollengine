@@ -6,8 +6,10 @@ import { useSession } from "@/stores/auth";
 
 /** True when the signed-in person is an admin (the API enforces this too). */
 export function useIsAdmin() {
-  const { session } = useSession();
-  return session?.role === "admin";
+  // TODO(auth): wire this back before shipping: `const { session } = useSession(); return session?.role === "admin";`
+  // Everyone is treated as an admin for now so every button can be tried. The API still enforces roles.
+  void useSession;
+  return true;
 }
 
 export function NoPermissionModal({ open, onClose, action }: { open: boolean; onClose: () => void; action: string }) {

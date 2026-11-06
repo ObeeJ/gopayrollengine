@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+// TODO(auth): re-import useEffect when the guard is wired back: import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,9 @@ export function SetPasswordForm() {
   const { ready, session } = useSession();
   const change = useChangePassword();
 
-  // Only someone who has just signed in can set a password.
-  useEffect(() => {
-    if (ready && !session) router.replace("/sign-in");
-  }, [ready, session, router]);
+  // TODO(auth): wire this back before shipping. Only someone who has just signed in can set a password:
+  //   useEffect(() => { if (ready && !session) router.replace("/sign-in"); }, [ready, session, router]);
+  void ready; void session;
 
   const {
     register,

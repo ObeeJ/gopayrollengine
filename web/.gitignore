@@ -44,3 +44,7 @@ next-env.d.ts
 # test artefacts
 /coverage
 /.next-e2e
+
+# throwaway builds for screenshots / e2e
+/.next-shot/
+/.next-e2e/

@@ -1,16 +1,17 @@
 /**
- * Three slanted, round-ended bars that grow as they climb: pay stepping up, on
- * time. Same family as the old stacked-bar mark, but softer and unique to us.
+ * Three payroll "plates" stacked on each other, each peeking out beneath the one
+ * above, with a tick on the top plate: every salary landing, layer by layer.
  */
 export function LogoMark({ className = "h-8 w-8", bare = false }: { className?: string; bare?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       {!bare && <rect width="32" height="32" rx="9" fill="#0284c7" />}
-      <g transform="translate(3.4 0) skewX(-18)" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" fill="none">
-        <path d="M11 22.5h6" opacity=".55" />
-        <path d="M11 16h10" opacity=".8" />
-        <path d="M11 9.5h14" />
+      <g stroke="#0284c7" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M16 14.5 27 20l-11 5.5L5 20z" fill="#fff" fillOpacity=".45" />
+        <path d="M16 10 27 15.5 16 21 5 15.5z" fill="#fff" fillOpacity=".75" />
+        <path d="M16 5.5 27 11 16 16.5 5 11z" fill="#fff" />
       </g>
+      <path d="m12.9 10.9 2.3 2.1 3.9-4.1" fill="none" stroke="#0284c7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

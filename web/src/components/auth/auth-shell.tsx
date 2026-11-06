@@ -24,9 +24,9 @@ export function AuthShell({
         </main>
         <footer className="hidden items-center justify-between text-sm text-body lg:flex">
           <span>© Haytcharr 2026</span>
-          <a href="mailto:help@prometheus.com" className="flex items-center gap-2 hover:underline">
+          <a href="mailto:help@haytcharr.com" className="flex items-center gap-2 hover:underline">
             <Mail size={16} aria-hidden="true" />
-            help@prometheus.com
+            help@haytcharr.com
           </a>
         </footer>
       </div>

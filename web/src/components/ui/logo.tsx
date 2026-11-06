@@ -1,19 +1,19 @@
 /**
- * HR from pure geometry: an H of two rectangle pillars and a crossbar, whose
- * second pillar is also the stem of an R, with a ring as its bowl and a
- * tilted rectangle as its leg. Rectangles and one circle, nothing freehand.
+ * HR from pure geometry, no badge: an H of two rectangle pillars and a
+ * crossbar (navy), whose second pillar is also the stem of an R (blue) with a
+ * ring as its bowl and a tilted rectangle as its leg. `bare` draws it all in
+ * white, for use on a coloured tile.
  */
 export function LogoMark({ className = "h-8 w-8", bare = false }: { className?: string; bare?: boolean }) {
+  const navy = bare ? "#fff" : "#082f49";
+  const blue = bare ? "#fff" : "#0284c7";
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      {!bare && <rect width="32" height="32" rx="9" fill="#0284c7" />}
-      <g fill="#fff">
-        <rect x="5" y="7" width="4" height="18" rx="1.4" />
-        <rect x="8" y="14.2" width="8" height="3.6" />
-        <rect x="13" y="7" width="4" height="18" rx="1.4" />
-        <rect x="19.2" y="15.6" width="3.8" height="10.2" rx="1.4" transform="rotate(-27 21 20.7)" />
-      </g>
-      <circle cx="21.4" cy="11.4" r="3.9" fill="none" stroke="#fff" strokeWidth="3.2" />
+    <svg viewBox="3.5 4 24 24" className={className} aria-hidden="true">
+      <rect x="5" y="7" width="4" height="18" rx="1.4" fill={navy} />
+      <rect x="8" y="14.2" width="8" height="3.6" fill={navy} />
+      <rect x="13" y="7" width="4" height="18" rx="1.4" fill={blue} />
+      <rect x="19.2" y="15.6" width="3.8" height="10.2" rx="1.4" transform="rotate(-27 21 20.7)" fill={blue} />
+      <circle cx="21.4" cy="11.4" r="3.9" fill="none" stroke={blue} strokeWidth="3.2" />
     </svg>
   );
 }

@@ -1,0 +1,204 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import type {
+  BillingQuote,
+  BillingStatement,
+  ComplianceReport,
+  ConsentRecord,
+  Employee,
+  EmployerUser,
+  EwaPolicy,
+  FundingStatus,
+  Page,
+  PayrollListEntry,
+  PayrollPolicy,
+  PayrollView,
+  Predictive,
+  TimeEntry,
+  WorkforceDependency,
+} from "@/lib/types";
+
+// NOTE: the Go router registers collection routes with a trailing slash and
+// redirects without one. A browser will not follow that redirect across origins
+// (no CORS headers on it), so every collection path below ends in "/".
+
+/* ───────────────────────────── reads ───────────────────────────── */
+
+export const useEmployees = (page = 1, pageSize = 100) =>
+  useQuery({
+    queryKey: ["employees", page, pageSize],
+    queryFn: () => api<Page<Employee>>(`/employees/?page=${page}&page_size=${pageSize}`),
+  });
+
+export const usePayrolls = (pageSize = 1, page = 1) =>
+  useQuery({
+    queryKey: ["payrolls", pageSize, page],
+    queryFn: () => api<Page<PayrollListEntry>>(`/payrolls/?page=${page}&page_size=${pageSize}`),
+  });
+
+export const usePayroll = (id: string | null) =>
+  useQuery({
+    queryKey: ["payroll", id],
+    enabled: !!id,
+    queryFn: () => api<PayrollView>(`/payrolls/${id}`),
+  });
+
+export const useFunding = () =>
+  useQuery({ queryKey: ["funding"], queryFn: () => api<FundingStatus>("/funding-account/") });
+
+export const useWorkforce = () =>
+  useQuery({
+    queryKey: ["workforce"],
+    queryFn: () => api<WorkforceDependency>("/analytics/workforce-dependency"),
+  });
+
+export const usePredictive = () =>
+  useQuery({ queryKey: ["predictive"], queryFn: () => api<Predictive>("/analytics/predictive") });
+
+export const usePendingTimeEntries = () =>
+  useQuery({
+    queryKey: ["time-entries", "pending"],
+    queryFn: () => api<{ data: TimeEntry[]; total: number }>("/time-entries/"),
+  });
+
+export const useUsers = () =>
+  useQuery({ queryKey: ["users"], queryFn: () => api<{ users: EmployerUser[] }>("/users/") });
+
+export const usePolicy = () => useQuery({ queryKey: ["policy"], queryFn: () => api<EwaPolicy>("/policy/") });
+
+export const usePayrollPolicy = () =>
+  useQuery({ queryKey: ["payroll-policy"], queryFn: () => api<PayrollPolicy>("/payroll-policy/") });
+
+export const useConsents = (employeeId: string | undefined) =>
+  useQuery({
+    queryKey: ["consent", employeeId],
+    enabled: !!employeeId,
+    queryFn: () => api<ConsentRecord[] | { data: ConsentRecord[] }>(`/consent/${employeeId}`).then((r) => (Array.isArray(r) ? r : r.data ?? [])),
+  });
+
+export const useCompliance = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["compliance"],
+    enabled,
+    retry: false,
+    queryFn: () => api<ComplianceReport>("/compliance/report"),
+  });
+
+export const useBillingStatement = (month?: string) =>
+  useQuery({
+    queryKey: ["billing", "statement", month ?? "current"],
+    queryFn: () => api<BillingStatement>(`/billing/statement${month ? `?month=${month}` : ""}`),
+  });
+
+export const useBillingQuote = (amountKobo: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["billing", "quote", amountKobo],
+    enabled: enabled && amountKobo > 0,
+    queryFn: () => api<BillingQuote>(`/billing/quote?amount_kobo=${amountKobo}`),
+  });
+
+/* ─────────────────────────── mutations ─────────────────────────── */
+
+function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: string[][]) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      for (const k of keys) void qc.invalidateQueries({ queryKey: k });
+    },
+  });
+}
+
+export type NewEmployee = {
+  name: string;
+  email: string;
+  phone: string;
+  account_number: string;
+  bank_code: string;
+  bvn: string;
+  wage_type: "salaried" | "hourly";
+  salary?: number;
+  hourly_rate_kobo?: number;
+};
+
+export const useCreateEmployee = () =>
+  useInvalidating((v: NewEmployee) => api<Employee>("/employees/", { body: v, idempotent: true }), [["employees"], ["workforce"]]);
+
+export const useUpdateEmployee = (id: string) =>
+  useInvalidating((v: Partial<NewEmployee>) => api<Employee>(`/employees/${id}`, { method: "PATCH", body: v }), [["employees"]]);
+
+export const useTerminateEmployee = (id: string) =>
+  useInvalidating((v: { reason: string }) => api<Employee>(`/employees/${id}/terminate`, { body: v }), [["employees"], ["workforce"]]);
+
+// Money-moving calls take an explicit idempotency key that the CALLER keeps until the
+// action succeeds, so a timeout followed by a second click retries the same action
+// instead of paying twice.
+export const useIssueGrant = (id: string) =>
+  useInvalidating(
+    (v: { amount: number; reason: string; key: string }) =>
+      api<unknown>(`/employees/${id}/hardship-grants`, { body: { amount: v.amount, reason: v.reason }, idempotent: v.key }),
+    [["funding"]],
+  );
+
+export const useRecordConsent = (employeeId: string) =>
+  useInvalidating(
+    (v: { consent_type: string; granted: boolean }) => api<unknown>("/consent/", { body: { employee_id: employeeId, ...v } }),
+    [["consent", employeeId]],
+  );
+
+export const useCreatePayroll = () =>
+  useInvalidating(
+    (v: { period: string; key: string }) => api<PayrollListEntry>("/payrolls/", { body: { period: v.period }, idempotent: v.key }),
+    [["payrolls"], ["billing"]],
+  );
+
+export const useRetryPayroll = () =>
+  useInvalidating((id: string) => api<unknown>(`/payrolls/${id}/retry`, { method: "POST", body: {}, idempotent: true }), [
+    ["payrolls"],
+    ["payroll"],
+  ]);
+
+export const useResolveItem = (payrollId: string) =>
+  useInvalidating(
+    (v: { itemId: string; outcome: "paid" | "failed"; note: string; evidence?: string }) =>
+      api<unknown>(`/payrolls/${payrollId}/items/${v.itemId}/resolve`, {
+        body: { outcome: v.outcome, note: v.note, evidence: v.evidence ?? "" },
+        idempotent: true,
+      }),
+    [["payrolls"], ["payroll"]],
+  );
+
+export const useReviewTimeEntry = () =>
+  useInvalidating(
+    (v: { id: string; action: "approve" | "reject"; reason?: string }) =>
+      api<TimeEntry>(`/time-entries/${v.id}/${v.action}`, { body: v.action === "reject" ? { reason: v.reason } : {} }),
+    [["time-entries"]],
+  );
+
+export const useCreateUser = () =>
+  useInvalidating(
+    (v: { email: string; name?: string; role: string }) =>
+      api<{ user: EmployerUser; temporary_password: string }>("/users/", { body: v }),
+    [["users"]],
+  );
+
+export const useUpdateUser = () =>
+  useInvalidating(
+    (v: { id: string; role?: string; is_active?: boolean }) =>
+      api<EmployerUser>(`/users/${v.id}`, { method: "PATCH", body: { role: v.role, is_active: v.is_active } }),
+    [["users"]],
+  );
+
+export const useResetPassword = () =>
+  useMutation({
+    mutationFn: (id: string) => api<{ temporary_password: string }>(`/users/${id}/reset-password`, { method: "POST", body: {} }),
+  });
+
+export const useSavePolicy = () =>
+  useInvalidating((v: Partial<EwaPolicy> & { counselling_contact?: string }) => api<EwaPolicy>("/policy/", { method: "PUT", body: v }), [["policy"]]);
+
+export const useSavePayrollPolicy = () =>
+  useInvalidating((v: PayrollPolicy) => api<PayrollPolicy>("/payroll-policy/", { method: "PUT", body: v }), [["payroll-policy"]]);
+
+export const useProvisionFunding = () =>
+  useInvalidating((v: { contact_email: string }) => api<unknown>("/funding-account/", { body: v }), [["funding"]]);

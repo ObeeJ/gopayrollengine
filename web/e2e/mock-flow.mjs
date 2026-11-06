@@ -1,0 +1,146 @@
+// Browser flow against the MOCK API: no database, no Go. Fast, deterministic, runs anywhere.
+import { BASE, launch, reporter, signIn, watchErrors } from "./lib.mjs";
+
+const SHOTS = process.env.SHOTS ?? ".";
+const t = reporter();
+const browser = await launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+const p = await ctx.newPage();
+const errs = watchErrors(p);
+
+// --- guards and sign-in ---
+await p.goto(BASE + "/overview");
+await p.waitForURL("**/sign-in");
+t.check("signed-out visit to a protected page goes to sign-in", true);
+await p.getByRole("button", { name: "Sign in" }).click();
+t.check("empty sign-in form shows validation", (await p.getByText("Enter your email").count()) > 0);
+await p.getByLabel("Email").fill("ada@example.com");
+await p.getByLabel("Password", { exact: true }).fill("wrong");
+await p.getByRole("button", { name: "Sign in" }).click();
+await p.getByText("Email or password is incorrect").waitFor();
+t.check("wrong password shows the design's message and stays put", p.url().includes("/sign-in"));
+await p.screenshot({ path: `${SHOTS}/mock-signin-error.png` });
+
+// --- forced password change ---
+await p.getByLabel("Password", { exact: true }).fill("temp-password-1");
+await p.getByRole("button", { name: "Sign in" }).click();
+await p.waitForURL("**/set-password");
+await p.getByLabel("Temporary Password", { exact: true }).fill("nope");
+await p.getByLabel("New Password", { exact: true }).fill("a-long-enough-password");
+await p.getByLabel("Confirm New Password", { exact: true }).fill("a-long-enough-passwor");
+await p.getByLabel("Confirm New Password", { exact: true }).press("Tab");
+await p.getByText("The two new passwords do not match.").first().waitFor();
+t.check("mismatch is called out as you type", true);
+await p.getByLabel("Confirm New Password", { exact: true }).fill("a-long-enough-password");
+await p.getByText("Passwords are a match").waitFor();
+await p.getByRole("button", { name: "Save password and continue" }).click();
+await p.getByText("That temporary password is not correct.").waitFor();
+t.check("a wrong temporary password stays on the form (a 401 here is not an expired session)", p.url().includes("/set-password"));
+await p.getByLabel("Temporary Password", { exact: true }).fill("temp-password-1");
+await p.getByRole("button", { name: "Save password and continue" }).click();
+await p.waitForURL("**/overview");
+t.check("password saved, signed in", true);
+
+// --- staff ---
+await p.getByRole("link", { name: "Staff" }).first().click();
+await p.getByText("No staff yet").waitFor();
+t.check("empty staff list has a helpful empty state", true);
+await p.goto(BASE + "/staff/new");
+await p.getByRole("button", { name: "Save staff member" }).click();
+t.check("blank staff form is blocked with messages", (await p.getByText("Choose a bank").count()) > 0 && (await p.getByText("BVN must be 11 digits").count()) > 0);
+await p.getByLabel("First name").fill("Ada");
+await p.getByLabel("Last name").fill("Bello");
+await p.getByLabel("Email address").fill("ada.bello@example.com");
+await p.getByLabel("Phone Number").fill("08123678973"); // local format: the UI must convert to +234...
+await p.getByLabel("Bank", { exact: true }).selectOption("058");
+await p.getByLabel("Account Number").fill("0123456789");
+await p.getByLabel("BVN (11 digits)").fill("22222222222");
+await p.getByLabel("Monthly salary (₦)").fill("250,000");
+await p.getByRole("button", { name: "Save staff member" }).click();
+await p.getByRole("dialog").getByText("Staff details saved").waitFor();
+t.check("local phone 0812… is sent as +234… (the real API's rule), staff saved", true);
+await p.getByRole("button", { name: "Done" }).click();
+await p.getByRole("link", { name: "Ada Bello" }).first().waitFor();
+t.check("new staff member appears in the list in naira", (await p.getByText("₦250,000.00 / month").count()) > 0);
+
+// --- payroll ---
+await p.goto(BASE + "/payroll?run=1");
+const dlg = p.getByRole("dialog");
+await dlg.getByText("Prometheus fee").waitFor();
+await p.waitForFunction(() => document.querySelector("[role=dialog]")?.textContent?.includes("₦15,050.00"));
+t.check("run-payroll modal shows the fee before anything is sent", true);
+await p.screenshot({ path: `${SHOTS}/mock-run-payroll.png` });
+await dlg.getByRole("button", { name: "Confirm and send" }).click();
+await p.getByText("payroll is on its way to the bank").waitFor();
+t.check("payroll created", true);
+
+// --- policy ---
+await p.goto(BASE + "/policy");
+await p.getByLabel("Cap per person (₦)").waitFor();
+await p.getByLabel("Most of earned pay available (%)").fill("150");
+await p.getByRole("button", { name: "Save advance policy" }).click();
+await p.getByText("At most 100%").waitFor();
+t.check("policy form blocks an impossible value", true);
+await p.getByLabel("Most of earned pay available (%)").fill("40");
+await p.getByRole("button", { name: "Save advance policy" }).click();
+await p.getByText("Advance policy saved").waitFor();
+t.check("policy saved", true);
+
+// --- settings: add a team member, one-time password ---
+await p.goto(BASE + "/settings");
+await p.getByRole("tab", { name: "Manage Access" }).click();
+await p.getByRole("button", { name: "Add team member" }).click();
+await p.getByRole("dialog").getByLabel("Email address").fill("new@example.com");
+await p.getByRole("dialog").getByRole("button", { name: "Add person" }).click();
+await p.getByTestId("temp-password").waitFor();
+await p.keyboard.press("Escape");
+t.check("one-time password dialog cannot be dismissed by accident", (await p.getByTestId("temp-password").count()) === 1);
+await p.getByRole("button", { name: "I have copied it" }).click();
+
+// --- insights, billing ---
+await p.goto(BASE + "/insights");
+await p.getByText("Cash needed for coming payroll").waitFor();
+await p.getByText("fewer than 10 active employees").waitFor();
+t.check("insights hides group figures when too few staff (privacy)", true);
+await p.goto(BASE + "/billing");
+await p.getByText("How this month adds up").waitFor();
+t.check("billing shows the three rate bands", (await p.getByText("3.5%").count()) > 0 && (await p.getByText("3%").count()) > 0 && (await p.getByText("2.5%").count()) > 0);
+
+// --- mobile ---
+const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const mp = await m.newPage();
+await mp.addInitScript(() => localStorage.setItem("prometheus-auth", JSON.stringify({ state: { session: { token: "good2", orgId: "o", userId: "u", role: "admin", mustChangePassword: false } }, version: 0 })));
+await mp.goto(BASE + "/overview");
+await mp.getByRole("button", { name: "Open menu" }).click();
+await mp.getByRole("link", { name: "Billing" }).waitFor();
+await mp.screenshot({ path: `${SHOTS}/mock-mobile-menu.png` });
+await mp.keyboard.press("Escape");
+t.check("mobile menu opens and Esc closes it", (await mp.getByRole("dialog").count()) === 0);
+const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+t.check("no sideways scrolling on a phone (390px)", !overflow);
+
+// --- viewer role: the UI explains, the server decides ---
+const v = await (await browser.newContext({ viewport: { width: 1440, height: 960 } })).newPage();
+await signIn(v, "viewer@example.com", "temp-password-1");
+await v.waitForURL("**/overview");
+await v.goto(BASE + "/staff");
+await v.getByRole("button", { name: "Add Staff" }).first().click();
+await v.getByText("You do not have permission to add staff").waitFor();
+t.check("viewer gets the permission modal instead of the add-staff form", true);
+await v.keyboard.press("Escape");
+await v.goto(BASE + "/settings");
+await v.getByRole("tab", { name: "Manage Access" }).click();
+t.check("viewer cannot manage access", (await v.getByText("Only admins can manage access").count()) === 1);
+
+// --- expired session ---
+await p.goto(BASE + "/staff/new");
+await p.getByLabel("First name").fill("Draft");
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("prometheus-auth")); s.state.session.token = "expired"; localStorage.setItem("prometheus-auth", JSON.stringify(s)); });
+await p.goto(BASE + "/overview");
+await p.waitForURL(/session-ended/);
+await p.getByText(/What you typed on/).waitFor();
+t.check("expired session: friendly screen, return path and kept-draft notice", decodeURIComponent(p.url()).includes("from=/overview"));
+
+t.check("no unexpected browser errors", errs.length === 0, errs.slice(0, 2).join(" | "));
+await browser.close();
+process.exit(t.done() ? 0 : 1);

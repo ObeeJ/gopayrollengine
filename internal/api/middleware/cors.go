@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -22,9 +23,16 @@ func CORS() gin.HandlerFunc {
 func parseOrigins(raw string) map[string]bool {
 	allowed := map[string]bool{}
 	for o := range strings.SplitSeq(raw, ",") {
-		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" && o != "*" {
-			allowed[o] = true
+		o = strings.TrimRight(strings.TrimSpace(o), "/")
+		if o == "" {
+			continue
 		}
+		if o == "*" || !strings.Contains(o, "://") {
+			// Wildcards and bare hostnames can never match a browser Origin: say so loudly.
+			slog.Warn("CORS_ALLOWED_ORIGINS entry ignored (use full origins like http://localhost:4041)", "entry", o)
+			continue
+		}
+		allowed[o] = true
 	}
 	return allowed
 }
@@ -51,7 +59,7 @@ func corsFor(allowed map[string]bool) gin.HandlerFunc {
 		h := c.Writer.Header()
 		h.Set("Access-Control-Allow-Origin", origin)
 		h.Set("Access-Control-Expose-Headers", "Retry-After, X-Request-ID")
-		if c.Request.Method == http.MethodOptions {
+		if c.Request.Method == http.MethodOptions && c.GetHeader("Access-Control-Request-Method") != "" {
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key")
 			h.Set("Access-Control-Max-Age", "600")

@@ -78,3 +78,13 @@ before any comparison goes into marketing.
 - **Statutory remittance add-on** (PAYE / pension / NHF / NSITF filing). Strongest next moat feature:
   sticky, regulated, and nobody wants to do it by hand. Price it flat per employee per month.
 - **Enterprise custom tiers.** `PricingTier` supports it; there is no per-org override table yet.
+
+## Which month does a charge land in?
+
+- **Payroll fees** are counted by when each payout *settled* (`settled_at`), in Africa/Lagos time.
+- **Advance facilitation fees** are counted by when the advance was *created* (`created_at`).
+- So an advance created on the 31st but paid out on the 1st counts in the earlier month, while a payroll payout that settles on the 1st counts in the new month.
+
+## Who can see billing?
+
+Every employer login (admin, viewer, compliance) can read the rate card, statement and quotes. This is deliberate: a viewer "can look, not change", and billing is read-only. Nothing here can move money.

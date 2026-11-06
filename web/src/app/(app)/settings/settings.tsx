@@ -75,7 +75,7 @@ function Access() {
   const toast = useToasts((s) => s.push);
   const [adding, setAdding] = useState(false);
   const [secret, setSecret] = useState<{ title: string; who: string; password: string } | null>(null);
-  const [confirm, setConfirm] = useState<{ user: EmployerUser; kind: "reset" | "deactivate" } | null>(null);
+  const [confirm, setConfirm] = useState<{ user: EmployerUser; kind: "reset" | "deactivate" | "promote" } | null>(null);
   const [denied, setDenied] = useState(false);
 
   if (!isAdmin)
@@ -110,7 +110,7 @@ function Access() {
                     id={`role-${u.id}`}
                     value={u.role}
                     disabled={self || update.isPending}
-                    onChange={(e) => update.mutate({ id: u.id, role: e.target.value }, { onSuccess: () => toast(`${u.email} is now ${roleName(e.target.value)}`), onError: (er) => toast(msg(er), "error") })}
+                    onChange={(e) => e.target.value === "admin" ? setConfirm({ user: u, kind: "promote" }) : update.mutate({ id: u.id, role: e.target.value }, { onSuccess: () => toast(`${u.email} is now ${roleName(e.target.value)}`), onError: (er) => toast(msg(er), "error") })}
                     className="h-9 cursor-pointer rounded-lg border border-line bg-white px-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {ROLES.map((r) => <option key={r.value} value={r.value}>{roleName(r.value)}</option>)}
@@ -134,7 +134,7 @@ function Access() {
 
       <AddUser open={adding} onClose={() => setAdding(false)} onCreated={(u, pw) => { setAdding(false); setSecret({ title: `${u.name || u.email} can now sign in as ${/^[aeiou]/i.test(roleName(u.role)) ? "an" : "a"} ${roleName(u.role)}`, who: u.email, password: pw }); }} />
 
-      <Modal open={confirm !== null} onClose={() => setConfirm(null)} title={confirm?.kind === "reset" ? `Reset ${confirm.user.email}'s password?` : `Deactivate ${confirm?.user.email}?`} description={confirm?.kind === "reset" ? "They will be signed out and must choose a new password at their next sign-in." : "They are signed out straight away and cannot sign in until you reactivate them."}>
+      <Modal open={confirm !== null} onClose={() => setConfirm(null)} title={confirm?.kind === "reset" ? `Reset ${confirm.user.email}'s password?` : confirm?.kind === "promote" ? `Make ${confirm.user.email} an Admin?` : `Deactivate ${confirm?.user.email}?`} description={confirm?.kind === "reset" ? "They will be signed out and must choose a new password at their next sign-in." : confirm?.kind === "promote" ? "Admins can send payroll, change policy and manage everyone's access. Only do this for people you fully trust." : "They are signed out straight away and cannot sign in until you reactivate them."}>
         <div className="mt-2 grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
           <Button
@@ -145,10 +145,12 @@ function Access() {
               const u = confirm.user;
               if (confirm.kind === "reset")
                 reset.mutate(u.id, { onSuccess: (r) => { setConfirm(null); setSecret({ title: `New password for ${u.email}`, who: u.email, password: r.temporary_password }); }, onError: (e) => toast(msg(e), "error") });
+              else if (confirm.kind === "promote")
+                update.mutate({ id: u.id, role: "admin" }, { onSuccess: () => { setConfirm(null); toast(`${u.email} is now Admin`); }, onError: (e) => toast(msg(e), "error") });
               else update.mutate({ id: u.id, is_active: false }, { onSuccess: () => { setConfirm(null); toast(`${u.email} deactivated`); }, onError: (e) => toast(msg(e), "error") });
             }}
           >
-            {confirm?.kind === "reset" ? "Reset password" : "Deactivate"}
+            {confirm?.kind === "reset" ? "Reset password" : confirm?.kind === "promote" ? "Make Admin" : "Deactivate"}
           </Button>
         </div>
       </Modal>

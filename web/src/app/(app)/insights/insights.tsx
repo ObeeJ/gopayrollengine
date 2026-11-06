@@ -107,7 +107,7 @@ function Compliance() {
         <ul className="grid gap-2 sm:grid-cols-2">
           {Object.entries(data.security_checks).map(([k, ok]) => (
             <li key={k} className="flex items-center gap-2 text-sm text-ink">
-              {ok ? <Check size={16} className="text-brand" aria-label="Passing" /> : <X size={16} className="text-danger" aria-label="Failing" />}
+              {ok ? <Check size={16} className="text-brand" role="img" aria-label="Passing" /> : <X size={16} className="text-danger" role="img" aria-label="Failing" />}
               {k.replace(/_/g, " ")}
             </li>
           ))}

@@ -16,6 +16,7 @@ func billingRouter() *gin.Engine {
 	h := NewBillingHandler(services.NewBillingService())
 	r.GET("/billing/pricing", h.Pricing)
 	r.GET("/billing/quote", h.Quote)
+	r.GET("/billing/statement", h.Statement)
 	return r
 }
 
@@ -38,6 +39,17 @@ func TestBillingQuoteRejectsBadAmounts(t *testing.T) {
 	for _, q := range []string{"", "?amount_kobo=", "?amount_kobo=abc", "?amount_kobo=-5", "?amount_kobo=1.5", "?amount_kobo=99999999999999999999", "?amount_kobo=9223372036854775807", "?amount_kobo=100000000000001"} {
 		w := httptest.NewRecorder()
 		billingRouter().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/billing/quote"+q, nil))
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("%q: status %d, want 400 (body %s)", q, w.Code, w.Body.String())
+		}
+	}
+}
+
+// A bad month is rejected before any database work, so no DB is needed here either.
+func TestBillingStatementRejectsBadMonth(t *testing.T) {
+	for _, q := range []string{"?month=nov", "?month=2026-13", "?month=2026-1-1", "?month=2026/11"} {
+		w := httptest.NewRecorder()
+		billingRouter().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/billing/statement"+q, nil))
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("%q: status %d, want 400 (body %s)", q, w.Code, w.Body.String())
 		}

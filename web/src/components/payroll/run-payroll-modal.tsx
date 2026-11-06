@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
-import { useBillingQuote, useCreatePayroll, useEmployees, useFunding } from "@/hooks/queries";
+import { useBillingQuote, useCreatePayroll, useAllEmployees, useFunding } from "@/hooks/queries";
 import { ApiError } from "@/lib/api";
 import { currentPeriod, periodLabel } from "@/lib/format";
 import { formatNaira } from "@/lib/money";
@@ -13,7 +13,7 @@ import { useToasts } from "@/stores/toast";
 
 export function RunPayrollModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const period = currentPeriod();
-  const staff = useEmployees(1, 100);
+  const staff = useAllEmployees(open);
   const funding = useFunding();
   const create = useCreatePayroll();
   const toast = useToasts((s) => s.push);
@@ -24,9 +24,7 @@ export function RunPayrollModal({ open, onClose }: { open: boolean; onClose: () 
   const active = (staff.data?.data ?? []).filter((e) => e.is_active);
   const monthly = active.filter((e) => e.wage_type === "salaried");
   const hourlyCount = active.length - monthly.length;
-  // The list call returns at most 100 people; the server pays everyone regardless.
-  const total = staff.data?.total ?? active.length;
-  const truncated = total > (staff.data?.data.length ?? 0);
+  // useAllEmployees pages through everyone, so the estimate covers the whole company.
   // An ESTIMATE of the salaried part only: hourly pay comes from approved
   // timesheets and is worked out by the server when the run is created.
   const estimate = monthly.reduce((n, e) => n + e.salary, 0);
@@ -60,8 +58,8 @@ export function RunPayrollModal({ open, onClose }: { open: boolean; onClose: () 
     <Modal open={open} onClose={onClose} wide title={`Send ${periodLabel(period)} payroll to the bank?`} description="Review before you send. Each person's payment moves from Queued to Sent to Paid.">
       <dl className="divide-y divide-line/70 rounded-lg border border-line text-sm">
         <Line k="Period" v={periodLabel(period)} />
-        <Line k="People to be paid" v={staff.isPending ? "…" : truncated ? `${total}` : `${active.length}${hourlyCount ? ` (${hourlyCount} hourly, paid from approved timesheets)` : ""}`} />
-        <Line k={truncated ? "Monthly salaries (first 100 people only)" : "Monthly salaries (estimate)"} v={formatNaira(estimate)} hint={truncated ? "The server pays everyone. This figure and the fee below are for the first 100 only." : undefined} />
+        <Line k="People to be paid" v={staff.isPending ? "…" : `${active.length}${hourlyCount ? ` (${hourlyCount} hourly, paid from approved timesheets)` : ""}`} />
+        <Line k="Monthly salaries (estimate)" v={formatNaira(estimate)} />
         <Line k="Prometheus fee" v={quote.isPending && estimate > 0 ? "…" : formatNaira(fee)} hint="Bank transfer charges are on us." />
         <Line k="Paid from" v={funding.isPending ? "…" : funding.data?.account ? `${funding.data.account.account_name} · ${funding.data.account.bank_name}` : "No funding account yet"} />
       </dl>

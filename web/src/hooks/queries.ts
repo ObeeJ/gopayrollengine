@@ -31,6 +31,22 @@ export const useEmployees = (page = 1, pageSize = 100) =>
     queryFn: () => api<Page<Employee>>(`/employees/?page=${page}&page_size=${pageSize}`),
   });
 
+/** Every employee, fetched page by page (100 at a time), for totals that must cover everyone. */
+export const useAllEmployees = (enabled = true) =>
+  useQuery({
+    queryKey: ["employees", "all"],
+    enabled,
+    queryFn: async () => {
+      const all: Employee[] = [];
+      for (let page = 1; page <= 200; page++) {
+        const r = await api<Page<Employee>>(`/employees/?page=${page}&page_size=100`);
+        all.push(...r.data);
+        if (r.data.length === 0 || all.length >= r.total) return { data: all, total: r.total };
+      }
+      throw new Error("too many staff to preview");
+    },
+  });
+
 export const usePayrolls = (pageSize = 1, page = 1) =>
   useQuery({
     queryKey: ["payrolls", pageSize, page],

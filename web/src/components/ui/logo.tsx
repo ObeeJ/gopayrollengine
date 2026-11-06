@@ -1,17 +1,19 @@
 /**
- * Three payroll "plates" stacked on each other, each peeking out beneath the one
- * above, with a tick on the top plate: every salary landing, layer by layer.
+ * HR from pure geometry: an H of two rectangle pillars and a crossbar, whose
+ * second pillar is also the stem of an R, with a ring as its bowl and a
+ * tilted rectangle as its leg. Rectangles and one circle, nothing freehand.
  */
 export function LogoMark({ className = "h-8 w-8", bare = false }: { className?: string; bare?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       {!bare && <rect width="32" height="32" rx="9" fill="#0284c7" />}
-      <g stroke="#0284c7" strokeWidth="1.6" strokeLinejoin="round">
-        <path d="M16 14.5 27 20l-11 5.5L5 20z" fill="#fff" fillOpacity=".45" />
-        <path d="M16 10 27 15.5 16 21 5 15.5z" fill="#fff" fillOpacity=".75" />
-        <path d="M16 5.5 27 11 16 16.5 5 11z" fill="#fff" />
+      <g fill="#fff">
+        <rect x="5" y="7" width="4" height="18" rx="1.4" />
+        <rect x="8" y="14.2" width="8" height="3.6" />
+        <rect x="13" y="7" width="4" height="18" rx="1.4" />
+        <rect x="19.2" y="15.6" width="3.8" height="10.2" rx="1.4" transform="rotate(-27 21 20.7)" />
       </g>
-      <path d="m12.9 10.9 2.3 2.1 3.9-4.1" fill="none" stroke="#0284c7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="21.4" cy="11.4" r="3.9" fill="none" stroke="#fff" strokeWidth="3.2" />
     </svg>
   );
 }

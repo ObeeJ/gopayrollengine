@@ -86,7 +86,7 @@ export function Overview() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-ink">Overview</h1>
+        <h1 className="text-2xl font-bold text-dark">Overview</h1>
         <Link href="/payroll?run=1" className="flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark">
           Run Payroll
         </Link>

@@ -58,7 +58,7 @@ export function SignInForm() {
         </div>
       )}
       <p className="text-base font-light text-body">Welcome back</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">
+      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">
         {sessionEnded ? "Your session has ended" : "Sign in"}
       </h1>
       <p className="mt-3 text-base font-light leading-relaxed text-body">

@@ -1,23 +1,29 @@
-/** Rounded badge with three slanted bars that climb: money moving up, on time. */
-export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
+/**
+ * HR monogram: an H and an R that share their middle stem, so the two letters
+ * read as one mark. White strokes on the brand badge.
+ */
+export function LogoMark({ className = "h-8 w-8", bare = false }: { className?: string; bare?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#0284c7" />
-      <g fill="#fff" strokeLinejoin="round">
-        <path d="M8 22.5 14 22.5 15.6 19.5 9.6 19.5z" opacity=".55" />
-        <path d="M10.4 17.6 17.4 17.6 19 14.6 12 14.6z" opacity=".8" />
-        <path d="M13.2 12.7 21.8 12.7 23.6 9.5 15 9.5z" />
+      {!bare && <rect width="32" height="32" rx="9" fill="#0284c7" />}
+      <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8.5 8v16" />
+        <path d="M8.5 16h7" />
+        <path d="M15.5 8v16" />
+        <path d="M15.5 8h4.6a4 4 0 0 1 0 8h-4.6" />
+        <path d="M19.2 16l4.3 8" />
       </g>
     </svg>
   );
 }
 
-/** Haytcharr, with the first H and the last r picked out so the name can be read as "HR". */
+/** "Haytch" + "Arr": the name is how "H R" sounds, so the Arr is picked out. */
 export function Wordmark({ className = "text-xl" }: { className?: string }) {
   return (
-    <span className={`font-semibold tracking-tight text-ink ${className}`} aria-label="Haytcharr">
+    <span className={`tracking-tight ${className}`} aria-label="Haytcharr">
       <span aria-hidden="true">
-        <span className="font-extrabold text-brand">H</span>aytcha<span className="font-extrabold text-brand">r</span>r
+        <span className="font-semibold text-dark">Haytch</span>
+        <span className="font-extrabold text-brand">Arr</span>
       </span>
     </span>
   );

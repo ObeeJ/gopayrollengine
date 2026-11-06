@@ -142,7 +142,7 @@ export function StaffForm({ employee }: { employee?: Employee }) {
     <>
       <form onSubmit={submit} noValidate className="space-y-8">
         <section aria-labelledby="personal" className="space-y-4">
-          <h2 id="personal" className="font-bold text-ink">Personal info</h2>
+          <h2 id="personal" className="font-bold text-dark">Personal info</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="First name" autoComplete="off" error={errors.firstName?.message} {...register("firstName")} />
             <TextField label="Last name" autoComplete="off" error={errors.lastName?.message} {...register("lastName")} />
@@ -152,7 +152,7 @@ export function StaffForm({ employee }: { employee?: Employee }) {
         </section>
 
         <section aria-labelledby="bank" className="space-y-4">
-          <h2 id="bank" className="font-bold text-ink">Bank &amp; Identity</h2>
+          <h2 id="bank" className="font-bold text-dark">Bank &amp; Identity</h2>
           <SelectField label="Bank" options={[...BANKS]} placeholder={editing ? "Keep current bank" : "Select"} error={errors.bankCode?.message} {...register("bankCode")} />
           <TextField label="Account Number" inputMode="numeric" maxLength={10} autoComplete="off" placeholder={ph(employee?.account_number) ?? "0123456789"} error={errors.accountNumber?.message} {...register("accountNumber")} />
           {!editing && (
@@ -161,7 +161,7 @@ export function StaffForm({ employee }: { employee?: Employee }) {
         </section>
 
         <section aria-labelledby="pay" className="space-y-4">
-          <h2 id="pay" className="font-bold text-ink">Pay</h2>
+          <h2 id="pay" className="font-bold text-dark">Pay</h2>
           <div role="radiogroup" aria-label="Pay type" className="grid gap-3 sm:grid-cols-2">
             {PAY.map((p) => (
               <label

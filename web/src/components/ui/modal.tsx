@@ -93,7 +93,7 @@ export function Modal({
           </button>
         )}
         {icon && <div className="mb-3">{icon}</div>}
-        <h2 id={titleId} className="pr-8 text-lg font-bold text-ink">
+        <h2 id={titleId} className="pr-8 text-lg font-bold text-dark">
           {title}
         </h2>
         {description && (

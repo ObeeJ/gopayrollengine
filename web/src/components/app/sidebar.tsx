@@ -54,9 +54,6 @@ export function Sidebar() {
     <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[250px] shrink-0 flex-col rounded-2xl border border-line/70 bg-white p-4 lg:flex">
       <div className="mb-5 px-2"><Logo /></div>
       <NavList />
-      <div className="mt-auto px-1">
-        <Logo />
-      </div>
     </aside>
   );
 }

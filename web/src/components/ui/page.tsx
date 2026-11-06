@@ -6,7 +6,7 @@ export function PageHeader({ title, subtitle, eyebrow, actions }: { title: strin
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {eyebrow && <p className="text-base font-light text-body">{eyebrow}</p>}
-          <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[28px]">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-dark md:text-[28px]">{title}</h1>
           {subtitle && <p className="mt-1.5 max-w-xl text-sm font-light leading-relaxed text-body">{subtitle}</p>}
         </div>
         {actions && <div className="flex items-center gap-2">{actions}</div>}

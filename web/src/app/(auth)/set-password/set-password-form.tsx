@@ -72,7 +72,7 @@ export function SetPasswordForm() {
       heroBody="You signed in with a temporary password. Choose your own so that only you know it."
     >
       <p className="text-base font-light text-body">Almost there</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Set your password</h1>
+      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">Set your password</h1>
       <p className="mt-3 text-base font-light leading-relaxed text-body">You can continue once this is done.</p>
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">

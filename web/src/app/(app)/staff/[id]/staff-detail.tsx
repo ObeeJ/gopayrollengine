@@ -141,7 +141,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
       </Card>
 
       <section className="rounded-2xl bg-brand-soft/60 p-6">
-        <h2 className="text-xl font-bold text-ink">Terminate employment</h2>
+        <h2 className="text-xl font-bold text-dark">Terminate employment</h2>
         <p className="mt-2 text-body">Stops {first}&apos;s sign-in and removes them from future payrolls. This cannot be undone in this release.</p>
         <div className="mt-4 sm:max-w-xs">
           <Button variant="danger-outline" disabled={!active} onClick={() => (isAdmin ? setTerminateOpen(true) : setDenied("terminate employment"))}>Terminate</Button>

@@ -9,7 +9,7 @@ export function Card({
 }) {
   return (
     <section className={`rounded-2xl border border-line/70 bg-white p-6 shadow-sm ${className}`}>
-      {title && <h2 className="mb-4 text-lg font-bold text-ink">{title}</h2>}
+      {title && <h2 className="mb-4 text-lg font-bold text-dark">{title}</h2>}
       {children}
     </section>
   );

@@ -1,17 +1,15 @@
 /**
- * HR monogram: an H and an R that share their middle stem, so the two letters
- * read as one mark. White strokes on the brand badge.
+ * Three slanted, round-ended bars that grow as they climb: pay stepping up, on
+ * time. Same family as the old stacked-bar mark, but softer and unique to us.
  */
 export function LogoMark({ className = "h-8 w-8", bare = false }: { className?: string; bare?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       {!bare && <rect width="32" height="32" rx="9" fill="#0284c7" />}
-      <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8.5 8v16" />
-        <path d="M8.5 16h7" />
-        <path d="M15.5 8v16" />
-        <path d="M15.5 8h4.6a4 4 0 0 1 0 8h-4.6" />
-        <path d="M19.2 16l4.3 8" />
+      <g transform="translate(3.4 0) skewX(-18)" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" fill="none">
+        <path d="M11 22.5h6" opacity=".55" />
+        <path d="M11 16h10" opacity=".8" />
+        <path d="M11 9.5h14" />
       </g>
     </svg>
   );

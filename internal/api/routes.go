@@ -26,6 +26,8 @@ func SetupRouter() *gin.Engine {
 
 	// Global stack — order is load-bearing: security before logging, logging before throttle.
 	r.Use(middleware.SecurityHeaders())
+	// Before the rate limiter so browser preflights are answered cheaply.
+	r.Use(middleware.CORS())
 	r.Use(middleware.BodySizeLimit())
 	r.Use(middleware.RequestLogger())
 	r.Use(middleware.PrometheusMiddleware())
@@ -212,6 +214,14 @@ func SetupRouter() *gin.Engine {
 				policy.PUT("/", middleware.RequireRole("admin"), policyHandler.UpdatePolicy)
 			}
 
+			// Billing: read-only rate card, monthly statement and per-payroll quote.
+			billingHandler := handlers.NewBillingHandler(services.NewBillingService())
+			billing := employer.Group("/billing")
+			{
+				billing.GET("/pricing", billingHandler.Pricing)
+				billing.GET("/statement", billingHandler.Statement)
+				billing.GET("/quote", billingHandler.Quote)
+			}
 			payrollPolicy := employer.Group("/payroll-policy")
 			{
 				payrollPolicy.GET("/", payrollPolicyHandler.GetPayrollPolicy)

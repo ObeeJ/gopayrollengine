@@ -45,3 +45,4 @@ __pycache__/
 
 # ── Generated / one-shot scripts ──────────────────────────────────────────────
 write_tests.sh
+dump.rdb

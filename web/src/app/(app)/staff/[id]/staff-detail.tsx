@@ -99,7 +99,10 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
     setReview(v);
   };
 
-  const recorded = (type: string) => consents.data?.filter((c) => c.consent_type === type && c.granted).at(-1);
+  const recorded = (type: string) => {
+    const last = consents.data?.filter((c) => c.consent_type === type).at(-1);
+    return last?.granted ? last : undefined;
+  };
 
   return (
     <>
@@ -151,11 +154,30 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
             {CONSENTS.map((c) => {
               const r = recorded(c.type);
               return (
-                <li key={c.type}>
-                  <p className="text-sm font-semibold text-ink">{c.label}</p>
-                  <div className="mt-1">
-                    {r ? <Badge tone="success">Recorded {new Date(r.consented_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge> : <Badge>Not recorded</Badge>}
+                <li key={c.type} className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">{c.label}</p>
+                    <div className="mt-1">
+                      {r ? <Badge tone="success">Recorded {new Date(r.consented_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge> : <Badge>Not recorded</Badge>}
+                    </div>
                   </div>
+                  {r && (
+                    <Button
+                      size="sm"
+                      block={false}
+                      variant="ghost"
+                      onClick={() =>
+                        isAdmin
+                          ? record.mutate(
+                              { consent_type: c.type, granted: false },
+                              { onSuccess: () => toast("Consent withdrawn"), onError: (e) => toast(msg(e), "error") },
+                            )
+                          : setDenied("withdraw a consent")
+                      }
+                    >
+                      Withdraw
+                    </Button>
+                  )}
                 </li>
               );
             })}

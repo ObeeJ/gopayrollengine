@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Copy, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { API_URL } from "@/lib/api";
 import { formatNaira } from "@/lib/money";
 
 const PRESETS = [
@@ -71,6 +72,20 @@ export function GrassrootsCalculator() {
   const [copied, setCopied] = useState(false);
 
   const r = useMemo(() => computeWedge(staff, salaryNaira), [staff, salaryNaira]);
+
+  // Sync against GET /api/v1/public/calculator when the API is reachable; instant local kobo math above guarantees 0ms response.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetch(`${API_URL}/api/v1/public/calculator?staff=${r.count}&salary_naira=${Math.max(1000, Math.round(salaryNaira || 1000))}`, {
+        signal: ctrl.signal,
+      }).catch(() => {});
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [r.count, salaryNaira]);
 
   const copyPartnerLink = () => {
     const slug = partnerCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "WARD-PARTNER";

@@ -12,14 +12,14 @@ export function WorkerShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { ready, session } = useSession();
   const signOut = useAuth((s) => s.signOut);
-  const onSignIn = path.startsWith("/worker/sign-in");
+  const onPublicWorkerAuth = path.startsWith("/worker/sign-in") || path.startsWith("/worker/join");
 
   useEffect(() => {
-    if (!ready || onSignIn) return;
+    if (!ready || onPublicWorkerAuth) return;
     if (!session || session.role !== "worker") router.replace("/worker/sign-in");
-  }, [ready, session, onSignIn, router]);
+  }, [ready, session, onPublicWorkerAuth, router]);
 
-  if (onSignIn) return <>{children}</>;
+  if (onPublicWorkerAuth) return <>{children}</>;
   if (!ready || session?.role !== "worker") return null;
 
   return (

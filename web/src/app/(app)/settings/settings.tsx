@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Copy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { Modal, ModalIcon } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
 import { useCreateUser, useResetPassword, useUpdateUser, useUsers } from "@/hooks/queries";
-import { ApiError } from "@/lib/api";
+import { API_URL, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { type NewUserValues, newUserSchema } from "@/lib/schemas/settings";
 import type { EmployerUser } from "@/lib/types";
@@ -46,14 +46,48 @@ function Profile() {
   const isAdmin = useIsAdmin();
   const users = useUsers(); // admin-only on the server; others simply see less
   const me = users.data?.users.find((u) => u.id === session?.userId);
+  const [health, setHealth] = useState<{ live: boolean | null; ready: boolean | null }>({ live: null, ready: null });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch(`${API_URL}/healthz`).then((r) => r.ok).catch(() => false),
+      fetch(`${API_URL}/readyz`).then((r) => r.ok).catch(() => false),
+    ]).then(([live, ready]) => {
+      if (active) setHealth({ live, ready });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
-    <Card>
-      <dl className="space-y-5 text-sm">
-        <Field k="Email" v={me?.email ?? (isAdmin && users.isPending ? "…" : "Not available to your role")} />
-        <Field k="Role" v={roleName(session?.role ?? "")} />
-        <Field k="Last sign-in" v={me?.last_login_at ? formatDateTime(me.last_login_at) : "—"} />
-      </dl>
-    </Card>
+    <div className="space-y-4">
+      <Card>
+        <dl className="space-y-5 text-sm">
+          <Field k="Email" v={me?.email ?? (isAdmin && users.isPending ? "…" : "Not available to your role")} />
+          <Field k="Role" v={roleName(session?.role ?? "")} />
+          <Field k="Last sign-in" v={me?.last_login_at ? formatDateTime(me.last_login_at) : "—"} />
+        </dl>
+      </Card>
+
+      <Card title="System connection status">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-body">Server online:</span>
+            <Badge tone={health.live === null ? "neutral" : health.live ? "success" : "danger"}>
+              {health.live === null ? "Checking…" : health.live ? "Online" : "Unreachable"}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-body">Database &amp; queue ready:</span>
+            <Badge tone={health.ready === null ? "neutral" : health.ready ? "success" : "warning"}>
+              {health.ready === null ? "Checking…" : health.ready ? "Ready" : "Degraded"}
+            </Badge>
+          </div>
+        </div>
+      </Card>
+    </div>
   );
 }
 

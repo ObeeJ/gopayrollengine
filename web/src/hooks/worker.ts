@@ -36,3 +36,54 @@ export function useWorkerLogin() {
       api<{ token: string; org_id?: string; employee_id?: string }>("/worker/auth/login", { body: v, public: true }),
   });
 }
+
+export type D2CSignupInput = {
+  name: string;
+  phone: string;
+  email: string;
+  account_number: string;
+  bank_code: string;
+  bvn: string;
+  accepted_disclosure: boolean;
+};
+
+export function useD2CSignup() {
+  return useMutation({
+    mutationFn: (v: D2CSignupInput) =>
+      api<{ token: string; org_id: string; employee_id: string; role: string }>("/d2c/signup", {
+        body: v,
+        public: true,
+      }),
+  });
+}
+
+export const useD2CInitiateLink = () =>
+  useMutation({
+    mutationFn: () => api<{ session_token: string; redirect_url: string }>("/worker/d2c/bank-link/initiate", { method: "POST", body: {} }),
+  });
+
+export const useD2CCompleteLink = () =>
+  useAct(
+    (v: { callback_token: string; consent: boolean }) =>
+      api<{ id: string; provider: string; status: string }>("/worker/d2c/bank-link/complete", { body: v }),
+    [["w-wages"]],
+  );
+
+export const useD2CAuthorizeDebit = () =>
+  useAct(
+    (v: { consent: boolean }) =>
+      api<{ debit_mandate_ref: string; debit_authorized_at: string }>("/worker/d2c/bank-link/authorize-debit", { body: v }),
+    [["w-wages"]],
+  );
+
+export const useD2CRevokeDebitMandate = () =>
+  useAct(
+    () => api<{ debit_mandate_revoked_at: string }>("/worker/d2c/bank-link/revoke-debit-mandate", { method: "POST", body: {} }),
+    [["w-wages"]],
+  );
+
+export const useD2CRevokeLink = () =>
+  useAct(
+    () => api<{ revoked_at: string }>("/worker/d2c/bank-link/revoke", { method: "POST", body: {} }),
+    [["w-wages"]],
+  );

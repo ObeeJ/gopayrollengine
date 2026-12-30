@@ -23,6 +23,11 @@ http.createServer((req, res) => {
     const body = raw ? JSON.parse(raw) : {};
     const url = req.url.split("?")[0];
     if (req.method === "GET" && COLLECTIONS.includes(url)) return res.writeHead(301, { location: url + "/" }).end(); // no CORS headers, like gin
+    if (url === "/healthz" || url === "/readyz") return send(req, res, 200, { status: "ok" });
+    if (url === "/api/v1/public/calculator") return send(req, res, 200, { staff_count: 25, haytcharr_pre_funded_fee_kobo: 1575000 });
+    if (url === "/api/v1/d2c/signup" && req.method === "POST") {
+      return send(req, res, 201, { token: "good-worker-1", expires_in: "8h", org_id: "ORG-D2C-1", employee_id: "EMP-D2C-1", role: "employee" });
+    }
     const authed = (req.headers.authorization ?? "").startsWith("Bearer good");
     const isAdmin = state.role === "admin";
 
@@ -151,6 +156,20 @@ http.createServer((req, res) => {
       if (req.method === "POST") { const u = { id: "U-2", ...body, is_active: true, must_change_password: true }; state.users.push(u); return send(req, res, 201, { user: u, temporary_password: "K7m-q28x-91vP" }); }
       return send(req, res, 200, { users: state.users });
     }
+    if (url === "/api/v1/auth/refresh") return send(req, res, 200, { token: "good2" });
+    if (url === "/api/v1/worker/wages") return send(req, res, 200, { period: "2026-12", monthly_salary: 12000000, earned_to_date: 6000000, max_advance: 3000000, policy_cap: 3960000, tier_cap: 3960000, outstanding: 0, minimum_draw: 100000, draws_this_month: 0, max_draws: 4 });
+    if (url === "/api/v1/worker/advances") return send(req, res, 200, { data: [] });
+    if (url === "/api/v1/worker/payslips") return send(req, res, 200, { data: [], page: 1, page_size: 20, total: 0 });
+    if (url === "/api/v1/worker/time-entries") return send(req, res, 200, { data: [] });
+    if (url === "/api/v1/worker/savings") return send(req, res, 200, { preference: { enabled: false, mode: "fixed_percent", amount: 5 }, balance: 0 });
+    if (url === "/api/v1/worker/bills") return send(req, res, 200, { data: [{ id: "B-1", name: "Rent", amount_kobo: 2000000, due_day: 20 }] });
+    if (url === "/api/v1/worker/bill-timing") return send(req, res, 200, { as_of: new Date().toISOString(), next_payday: new Date(Date.now() + 7 * 864e5).toISOString(), available: 3000000, total_due_before_payday: 2000000, total_coverable: 2000000, bills: [{ bill: { id: "B-1", name: "Rent", amount_kobo: 2000000, due_day: 20 }, due_date: new Date(Date.now() + 3 * 864e5).toISOString(), mismatched: true, coverable: true }] });
+    if (url === "/api/v1/worker/protected-payday") return send(req, res, 200, { protected_payday: body.amount ?? 0, last_changed_at: new Date().toISOString() });
+    if (url === "/api/v1/worker/d2c/bank-link/initiate") return send(req, res, 200, { session_token: "sess-mock-1", redirect_url: "http://localhost" });
+    if (url === "/api/v1/worker/d2c/bank-link/complete") return send(req, res, 201, { id: "L-1", provider: "demo", status: "linked" });
+    if (url === "/api/v1/worker/d2c/bank-link/authorize-debit") return send(req, res, 200, { debit_mandate_ref: "M-1", debit_authorized_at: new Date().toISOString() });
+    if (url === "/api/v1/worker/d2c/bank-link/revoke-debit-mandate") return send(req, res, 200, { debit_mandate_revoked_at: new Date().toISOString() });
+    if (url === "/api/v1/worker/d2c/bank-link/revoke") return send(req, res, 200, { revoked_at: new Date().toISOString() });
     send(req, res, 404, { error: "not found" });
   });
 }).listen(PORT, () => console.log(`mock API on ${PORT}`));

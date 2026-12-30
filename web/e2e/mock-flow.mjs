@@ -107,8 +107,12 @@ await p.getByText("4 / 4 active").waitFor();
 await p.screenshot({ path: `${SHOTS}/policy-legal-shield.png`, fullPage: true });
 t.check("applying Labour Act 33% + 25% rebate preset turns all 4/4 Nigerian legal shield checks green", true);
 
-// --- settings: add a team member, one-time password ---
+// --- settings: health checks + add a team member, one-time password ---
 await p.goto(BASE + "/settings");
+await p.getByText("System connection status").waitFor();
+await p.getByText("Online", { exact: true }).waitFor();
+await p.getByText("Ready", { exact: true }).waitFor();
+t.check("settings profile shows live /healthz and /readyz server health status", true);
 await p.getByRole("tab", { name: "Manage Access" }).click();
 await p.getByRole("button", { name: "Add team member" }).click();
 await p.getByRole("dialog").getByLabel("Email address").fill("new@example.com");
@@ -161,6 +165,37 @@ await p.goto(BASE + "/overview");
 await p.waitForURL(/session-ended/);
 await p.getByText(/What you typed on/).waitFor();
 t.check("expired session: friendly screen, return path and kept-draft notice", decodeURIComponent(p.url()).includes("from=/overview"));
+
+// --- direct worker signup (/worker/join -> /d2c/signup) + worker portal (/worker/* + bill-timing + protected-payday + d2c bank-link) ---
+const w = await (await browser.newContext({ viewport: { width: 1440, height: 960 } })).newPage();
+await w.goto(BASE + "/worker/join");
+await w.getByLabel("Full name").fill("Chinedu Okafor");
+await w.getByLabel("Email address").fill("chinedu@example.com");
+await w.getByLabel("Phone number").fill("08031234567");
+await w.getByLabel("Account number (10 digits)").fill("0123456789");
+await w.getByLabel("BVN (11 digits)").fill("22233344455");
+await w.getByRole("checkbox").check();
+await w.getByRole("button", { name: "Create worker account" }).click();
+await w.waitForURL("**/worker");
+t.check("D2C direct worker signup creates session and lands on /worker", true);
+await w.getByRole("tab", { name: "Savings & bills" }).click();
+await w.getByText("Payday bill-timing assistant").waitFor();
+t.check("worker bill-timing assistant (/worker/bill-timing) renders pre-payday bill check", true);
+await w.getByLabel("Keep untouched for payday (₦)").fill("25,000");
+await w.getByRole("button", { name: "Save floor" }).click();
+await w.getByText("Protected payday floor saved").waitFor();
+t.check("worker protected-payday floor (/worker/protected-payday) saves cleanly", true);
+await w.getByRole("button", { name: "Connect bank account" }).click();
+await w.getByRole("button", { name: "Confirm read access" }).waitFor();
+await w.getByRole("button", { name: "Confirm read access" }).click();
+await w.getByRole("button", { name: "Allow payday repayment" }).waitFor();
+await w.getByRole("button", { name: "Allow payday repayment" }).click();
+await w.getByRole("button", { name: "Stop debit permission" }).waitFor();
+await w.getByRole("button", { name: "Stop debit permission" }).click();
+await w.getByText("Repayment debit permission turned off").waitFor();
+await w.getByRole("button", { name: "Unlink bank" }).click();
+await w.getByText("Bank account unlinked").waitFor();
+t.check("all 5 D2C bank-link endpoints (initiate, complete, authorize-debit, revoke-debit-mandate, revoke) work end-to-end", true);
 
 t.check("no unexpected browser errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 await browser.close();

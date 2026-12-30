@@ -11,7 +11,26 @@ import { CountUp } from "@/components/ui/motion";
 import { FieldError, MoneyField, SelectField, Switch, TextField } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { useAddBill, useAdvances, useBills, useBillTiming, useMyTimeEntries, usePayslips, useRemoveBill, useRequestAdvance, useSaveSavings, useSavings, useSubmitTime, useWages } from "@/hooks/worker";
+import {
+  useAddBill,
+  useAdvances,
+  useBills,
+  useBillTiming,
+  useD2CAuthorizeDebit,
+  useD2CCompleteLink,
+  useD2CInitiateLink,
+  useD2CRevokeDebitMandate,
+  useD2CRevokeLink,
+  useMyTimeEntries,
+  usePayslips,
+  useProtectPayday,
+  useRemoveBill,
+  useRequestAdvance,
+  useSaveSavings,
+  useSavings,
+  useSubmitTime,
+  useWages,
+} from "@/hooks/worker";
 import { ApiError } from "@/lib/api";
 import { periodLabel } from "@/lib/format";
 import { formatNaira, parseNairaToKobo } from "@/lib/money";
@@ -288,6 +307,197 @@ function Plan() {
         </form>
         <FieldError message={billErr ?? undefined} />
       </Card>
+
+      <ProtectedPaydayCard />
+      <DirectBankLinkCard />
     </>
+  );
+}
+
+function ProtectedPaydayCard() {
+  const protect = useProtectPayday();
+  const toast = useToasts((s) => s.push);
+  const [floorNaira, setFloorNaira] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  return (
+    <Card title="Minimum money to keep for payday">
+      <p className="-mt-2 mb-4 text-sm text-body">
+        Set an amount that early pay can never touch, so you always take at least this much home on payday.
+      </p>
+      <form
+        noValidate
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setErr(null);
+          const kobo = parseNairaToKobo(floorNaira);
+          if (kobo === null || kobo < 0) return setErr("Enter a valid Naira amount like 25,000");
+          protect.mutate(
+            { amount: kobo },
+            {
+              onSuccess: () => toast("Protected payday floor saved"),
+              onError: (er) => setErr(er instanceof ApiError ? er.message : "Could not save floor"),
+            },
+          );
+        }}
+      >
+        <div className="min-w-[200px] flex-1">
+          <MoneyField
+            label="Keep untouched for payday (₦)"
+            placeholder="25,000"
+            value={floorNaira}
+            onChange={(e) => setFloorNaira(e.target.value)}
+          />
+        </div>
+        <Button type="submit" block={false} loading={protect.isPending}>
+          Save floor
+        </Button>
+      </form>
+      <FieldError message={err ?? undefined} />
+    </Card>
+  );
+}
+
+function DirectBankLinkCard() {
+  const initiate = useD2CInitiateLink();
+  const complete = useD2CCompleteLink();
+  const authorize = useD2CAuthorizeDebit();
+  const revokeDebit = useD2CRevokeDebitMandate();
+  const revokeLink = useD2CRevokeLink();
+  const toast = useToasts((s) => s.push);
+
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [linked, setLinked] = useState(false);
+  const [debitAuthorized, setDebitAuthorized] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const onErr = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 503) {
+      setStatusMsg("Your pay is already connected through your employer — no separate bank link is needed.");
+    } else {
+      setStatusMsg(e instanceof ApiError ? e.message : "Action could not be completed right now.");
+    }
+  };
+
+  return (
+    <Card title="Direct bank link (for independent workers)">
+      <p className="-mt-2 mb-4 text-sm text-body">
+        If you signed up without an employer, connect your salary bank account here or turn off permission any time.
+      </p>
+
+      <div className="flex flex-wrap gap-2">
+        {!sessionToken && !linked && (
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            loading={initiate.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              initiate.mutate(undefined, {
+                onSuccess: (r) => {
+                  setSessionToken(r.session_token);
+                  toast("Bank session ready — confirm link below");
+                },
+                onError: onErr,
+              });
+            }}
+          >
+            Connect bank account
+          </Button>
+        )}
+
+        {sessionToken && !linked && (
+          <Button
+            size="sm"
+            block={false}
+            loading={complete.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              complete.mutate(
+                { callback_token: sessionToken, consent: true },
+                {
+                  onSuccess: () => {
+                    setLinked(true);
+                    toast("Bank account linked");
+                  },
+                  onError: onErr,
+                },
+              );
+            }}
+          >
+            Confirm read access
+          </Button>
+        )}
+
+        {linked && !debitAuthorized && (
+          <Button
+            size="sm"
+            block={false}
+            loading={authorize.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              authorize.mutate(
+                { consent: true },
+                {
+                  onSuccess: () => {
+                    setDebitAuthorized(true);
+                    toast("Payday repayment authorized");
+                  },
+                  onError: onErr,
+                },
+              );
+            }}
+          >
+            Allow payday repayment
+          </Button>
+        )}
+
+        {debitAuthorized && (
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            loading={revokeDebit.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              revokeDebit.mutate(undefined, {
+                onSuccess: () => {
+                  setDebitAuthorized(false);
+                  toast("Repayment debit permission turned off");
+                },
+                onError: onErr,
+              });
+            }}
+          >
+            Stop debit permission
+          </Button>
+        )}
+
+        <Button
+          size="sm"
+          block={false}
+          variant="ghost"
+          loading={revokeLink.isPending}
+          onClick={() => {
+            setStatusMsg(null);
+            revokeLink.mutate(undefined, {
+              onSuccess: () => {
+                setLinked(false);
+                setDebitAuthorized(false);
+                setSessionToken(null);
+                toast("Bank account unlinked");
+              },
+              onError: onErr,
+            });
+          }}
+        >
+          Unlink bank
+        </Button>
+      </div>
+
+      {statusMsg && <p className="mt-3 rounded-lg bg-surface p-3 text-xs text-body">{statusMsg}</p>}
+    </Card>
   );
 }

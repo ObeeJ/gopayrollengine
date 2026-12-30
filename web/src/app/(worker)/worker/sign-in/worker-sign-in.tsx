@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -60,6 +61,12 @@ export function WorkerSignIn() {
         {sent && <Button variant="ghost" onClick={() => { setSent(false); setCode(""); setError(null); }}>Use a different number</Button>}
       </form>
       <p className="mt-8 text-sm text-body">For your safety we never say whether a number is registered.</p>
+      <p className="mt-3 text-sm text-body">
+        Does your boss not use haytcharr yet?{" "}
+        <Link href="/worker/join" className="font-semibold text-brand hover:underline">
+          Join directly as an individual worker
+        </Link>
+      </p>
     </AuthShell>
   );
 }

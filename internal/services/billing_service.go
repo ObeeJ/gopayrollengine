@@ -71,24 +71,32 @@ type NextTierHint struct {
 }
 
 type Statement struct {
-	Month                    string        `json:"month"`
-	Payroll                  PayrollBill   `json:"payroll"`
-	Advances                 AdvanceBill   `json:"advances"`
-	TotalFeeKobo             money.Kobo    `json:"total_fee_kobo"`
-	TransferFeesAbsorbedKobo money.Kobo    `json:"transfer_fees_absorbed_kobo"`
-	NextTier                 *NextTierHint `json:"next_tier,omitempty"`
-	Tiers                    []PricingTier `json:"tiers"`
-	Notes                    []string      `json:"notes"`
+	Month                         string        `json:"month"`
+	Payroll                       PayrollBill   `json:"payroll"`
+	Advances                      AdvanceBill   `json:"advances"`
+	GrossFeeKobo                  money.Kobo    `json:"gross_fee_kobo"`
+	EarlyFundingActive            bool          `json:"early_funding_active"`
+	EarlyFundingRebateBps         int64         `json:"early_funding_rebate_bps"`
+	EarlyFundingRebateKobo        money.Kobo    `json:"early_funding_rebate_kobo"`
+	TotalFeeKobo                  money.Kobo    `json:"total_fee_kobo"`
+	PartnerCommissionBps          int64         `json:"partner_commission_bps"`
+	PartnerCommissionPreviewKobo  money.Kobo    `json:"partner_commission_preview_kobo"`
+	TransferFeesAbsorbedKobo      money.Kobo    `json:"transfer_fees_absorbed_kobo"`
+	NextTier                      *NextTierHint `json:"next_tier,omitempty"`
+	Tiers                         []PricingTier `json:"tiers"`
+	Notes                         []string      `json:"notes"`
 }
 
-// Statement computes the bill for one month.
+// Statement computes the bill for one month, including Early-Funding Treasury Rebates
+// for employers who maintain an active guarded funding pool.
 func (s *BillingService) Statement(ctx context.Context, orgID, month string, now time.Time) (*Statement, error) {
 	label, start, end, err := MonthBounds(month, now)
 	if err != nil {
 		return nil, err
 	}
 	var payoutVol, advVol int64
-	var payouts int64
+	var payouts, fundingCount int64
+	var requireCoverage bool
 	err = models.WithOrgScope(ctx, orgID, func(tx *gorm.DB) error {
 		// Paid = the bank confirmed it (status completed), by settle time.
 		if e := tx.Model(&models.PayrollItem{}).
@@ -102,6 +110,15 @@ func (s *BillingService) Statement(ctx context.Context, orgID, month string, now
 				orgID, models.PayrollCompleted, start, end).
 			Count(&payouts).Error; e != nil {
 			return e
+		}
+		if e := tx.Model(&models.OrganizationFundingAccount{}).
+			Where("organization_id = ?", orgID).
+			Count(&fundingCount).Error; e != nil {
+			return e
+		}
+		var pol models.EWAPolicy
+		if e := tx.First(&pol, "organization_id = ?", orgID).Error; e == nil {
+			requireCoverage = pol.RequireFundingCoverage
 		}
 		// Advances that actually left the funding pool (not declined/cancelled).
 		return tx.Model(&models.EWAAdvance{}).
@@ -121,7 +138,17 @@ func (s *BillingService) Statement(ctx context.Context, orgID, month string, now
 	if err != nil {
 		return nil, err
 	}
-	total, err := pay.FeeKobo.Add(advFee)
+	grossTotal, err := pay.FeeKobo.Add(advFee)
+	if err != nil {
+		return nil, err
+	}
+	rebateEligible := fundingCount > 0 && requireCoverage
+	rebate, err := EarlyFundingRebate(pay.FeeKobo, rebateEligible)
+	if err != nil {
+		return nil, err
+	}
+	total := grossTotal - rebate
+	partnerShare, err := PartnerCommission(total)
 	if err != nil {
 		return nil, err
 	}
@@ -131,16 +158,22 @@ func (s *BillingService) Statement(ctx context.Context, orgID, month string, now
 	}
 
 	st := &Statement{
-		Month:                    label,
-		Payroll:                  PayrollBill{FeeBreakdown: pay, Payouts: int(payouts)},
-		Advances:                 AdvanceBill{VolumeKobo: money.Kobo(advVol), RateBps: AdvanceFacilitationBps, FeeKobo: advFee},
-		TotalFeeKobo:             total,
-		TransferFeesAbsorbedKobo: absorbed,
-		Tiers:                    s.Tiers,
+		Month:                        label,
+		Payroll:                      PayrollBill{FeeBreakdown: pay, Payouts: int(payouts)},
+		Advances:                     AdvanceBill{VolumeKobo: money.Kobo(advVol), RateBps: AdvanceFacilitationBps, FeeKobo: advFee},
+		GrossFeeKobo:                 grossTotal,
+		EarlyFundingActive:           rebateEligible,
+		EarlyFundingRebateBps:        EarlyFundingRebateBps,
+		EarlyFundingRebateKobo:       rebate,
+		TotalFeeKobo:                 total,
+		PartnerCommissionBps:         PartnerCommissionBps,
+		PartnerCommissionPreviewKobo: partnerShare,
+		TransferFeesAbsorbedKobo:     absorbed,
+		Tiers:                        s.Tiers,
 		Notes: []string{
-			"Bank transfer charges are paid by Prometheus and are not added to this bill.",
-			"The advance fee is billed to the employer. Workers are never charged for advances.",
-			"This statement is calculated from confirmed payouts; it is not an invoice until billing is switched on.",
+			"Bank transfer charges are absorbed by haytcharr and are never added to your bill.",
+			"Workers pay ₦0 on every earned-wage advance. Pre-funding your pool unlocks a 25% payroll fee rebate.",
+			"Referred by a local accountant, HR partner, or ward agent? 15% of our net fee goes back to them every month.",
 		},
 	}
 	if at, rate, ok := NextTier(pay.VolumeKobo, s.Tiers); ok {

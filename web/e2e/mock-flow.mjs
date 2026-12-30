@@ -8,7 +8,12 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 } })
 const p = await ctx.newPage();
 const errs = watchErrors(p);
 
-// --- guards and sign-in ---
+// --- landing page + grassroots calculator + guards and sign-in ---
+await p.goto(BASE + "/");
+await p.getByRole("heading", { name: /Run payday in minutes/i }).waitFor();
+await p.screenshot({ path: `${SHOTS}/landing-page-plain.png`, fullPage: true });
+t.check("public landing page renders with mutual-benefit pricing & moat", (await p.getByText("1.20%").count()) > 0);
+t.check("grassroots ward calculator proves 68% savings (Save ₦34,250.00/mo) + ₦0 tax under ₦800k", (await p.getByText(/Save ₦34,250\.00\/mo/i).count()) > 0);
 await p.goto(BASE + "/overview");
 await p.waitForURL("**/sign-in");
 t.check("signed-out visit to a protected page goes to sign-in", true);
@@ -39,6 +44,8 @@ t.check("a wrong temporary password stays on the form (a 401 here is not an expi
 await p.getByLabel("Temporary Password", { exact: true }).fill("temp-password-1");
 await p.getByRole("button", { name: "Save password and continue" }).click();
 await p.waitForURL("**/overview");
+await p.getByText("EASY START").waitFor();
+await p.screenshot({ path: `${SHOTS}/overview-plain.png` });
 t.check("password saved, signed in", true);
 
 // --- staff ---
@@ -63,28 +70,42 @@ await p.getByRole("button", { name: "Done" }).click();
 await p.getByRole("link", { name: "Ada Bello" }).first().waitFor();
 t.check("new staff member appears in the list in naira", (await p.getByText("₦250,000.00 / month").count()) > 0);
 
-// --- payroll ---
+// --- bulk CSV staff import ---
+await p.getByRole("button", { name: "Upload CSV" }).click();
+await p.getByLabel("CSV content").fill(
+  "name,email,phone,account_number,bank_code,bvn,wage_type,salary_naira,hourly_rate_naira\nMusa Ibrahim,musa@clinic.ng,+2348051234567,0123456780,058,22233344455,salaried,70000,"
+);
+await p.getByRole("button", { name: /Import 1 Staff/i }).click();
+await p.getByRole("link", { name: "Musa Ibrahim" }).first().waitFor();
+t.check("bulk CSV staff upload imports staff member into list", true);
+
+// --- payroll + statutory PAYE schedule ---
 await p.goto(BASE + "/payroll?run=1");
 const dlg = p.getByRole("dialog");
 await dlg.getByText("Haytcharr fee").waitFor();
-await p.waitForFunction(() => document.querySelector("[role=dialog]")?.textContent?.includes("₦15,050.00"));
-t.check("run-payroll modal shows the fee before anything is sent", true);
+await p.waitForFunction(() => document.querySelector("[role=dialog]")?.textContent?.includes("₦3,840.00"));
+t.check("run-payroll modal shows the new 1.20% fee (₦320,000 × 1.20% = ₦3,840)", true);
 await p.screenshot({ path: `${SHOTS}/mock-run-payroll.png` });
 await dlg.getByRole("button", { name: "Confirm and send" }).click();
 await p.getByText("payroll is on its way to the bank").waitFor();
 t.check("payroll created", true);
+await p.getByText("PAYE Tax & Pension Schedule (Nigeria Tax Act)").waitFor();
+t.check("Nigeria Tax Act statutory PAYE & Pension schedule renders with ₦0 tax badge", (await p.getByText("₦0 Tax").count()) > 0);
 
-// --- policy ---
+// --- policy + Nigerian Legal Shield ---
 await p.goto(BASE + "/policy");
+await p.getByText("Nigerian Legal & Regulatory Shield").waitFor();
 await p.getByLabel("Cap per person (₦)").waitFor();
 await p.getByLabel("Most of earned pay available (%)").fill("150");
 await p.getByRole("button", { name: "Save advance policy" }).click();
 await p.getByText("At most 100%").waitFor();
 t.check("policy form blocks an impossible value", true);
-await p.getByLabel("Most of earned pay available (%)").fill("40");
+await p.getByRole("button", { name: "Apply safe preset" }).click();
 await p.getByRole("button", { name: "Save advance policy" }).click();
 await p.getByText("Advance policy saved").waitFor();
-t.check("policy saved", true);
+await p.getByText("4 / 4 active").waitFor();
+await p.screenshot({ path: `${SHOTS}/policy-legal-shield.png`, fullPage: true });
+t.check("applying Labour Act 33% + 25% rebate preset turns all 4/4 Nigerian legal shield checks green", true);
 
 // --- settings: add a team member, one-time password ---
 await p.goto(BASE + "/settings");
@@ -104,7 +125,7 @@ await p.getByText("fewer than 10 active employees").waitFor();
 t.check("insights hides group figures when too few staff (privacy)", true);
 await p.goto(BASE + "/billing");
 await p.getByText("How this month adds up").waitFor();
-t.check("billing shows the three rate bands", (await p.getByText("3.5%").count()) > 0 && (await p.getByText("3%").count()) > 0 && (await p.getByText("2.5%").count()) > 0);
+t.check("billing shows the three new SME rate bands (1.2%, 0.95%, 0.75%)", (await p.getByText("1.2%").count()) > 0 && (await p.getByText("0.95%").count()) > 0 && (await p.getByText("0.75%").count()) > 0);
 
 // --- mobile ---
 const m = await browser.newContext({ viewport: { width: 390, height: 844 } });

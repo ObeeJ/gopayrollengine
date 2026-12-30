@@ -101,8 +101,8 @@ t.check("funding account provisioned", true);
 
 // ---- billing before payroll ----
 await page.goto(BASE + "/billing");
-await page.getByText("Your fee this month").waitFor();
-t.check("billing statement loads with the rate card", (await page.getByText("3.5%").count()) > 0 && (await page.getByText("2.5%").count()) > 0);
+await page.getByText("How this month adds up").waitFor();
+t.check("billing statement loads with the new SME rate card", (await page.getByText("1.2%").count()) > 0 && (await page.getByText("0.75%").count()) > 0);
 
 // ---- run payroll ----
 await page.goto(BASE + "/payroll");
@@ -111,7 +111,7 @@ const dlg = page.getByRole("dialog");
 await dlg.getByText("Haytcharr fee").waitFor();
 await page.waitForFunction(() => /₦4[,\d]*\.00/.test(document.querySelector("[role=dialog]")?.textContent ?? ""), null, { timeout: 15000 });
 const dtxt = await dlg.innerText();
-t.check("run-payroll modal quotes the fee (₦430,000 × 3.5% = ₦15,050)", dtxt.includes("₦430,000.00") && dtxt.includes("₦15,050.00"), dtxt.match(/₦[\d,.]+/g)?.join(" "));
+t.check("run-payroll modal quotes the fee (₦430,000 × 1.20% = ₦5,160)", dtxt.includes("₦430,000.00") && dtxt.includes("₦5,160.00"), dtxt.match(/₦[\d,.]+/g)?.join(" "));
 await page.screenshot({ path: `${SHOTS}/live-run-payroll.png` });
 await dlg.getByRole("button", { name: "Confirm and send" }).click();
 await page.getByText("payroll is on its way to the bank").waitFor({ timeout: 30000 });

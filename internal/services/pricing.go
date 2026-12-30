@@ -30,17 +30,30 @@ type PricingTier struct {
 	RateBps  int64      `json:"rate_bps"`   // 350 = 3.50%
 }
 
-// DefaultPayrollTiers: ₦0–5M at 3.5%, ₦5–10M at 3.0%, above ₦10M at 2.5%.
+// DefaultPayrollTiers: SME-competitive marginal brackets — ₦0–5M at 1.20%,
+// ₦5–20M at 0.95%, above ₦20M at 0.75%. Combined with the 25% Early-Funding
+// Rebate (effective 0.90% → 0.56%), this undercuts per-seat SaaS and ~1%
+// wallet competitors while compounding revenue across volume, EWA facilitation,
+// and partner-bank treasury float.
 var DefaultPayrollTiers = []PricingTier{
-	{FromKobo: money.FromNaira(0), UpToKobo: money.FromNaira(5_000_000), RateBps: 350},
-	{FromKobo: money.FromNaira(5_000_000), UpToKobo: money.FromNaira(10_000_000), RateBps: 300},
-	{FromKobo: money.FromNaira(10_000_000), UpToKobo: 0, RateBps: 250},
+	{FromKobo: money.FromNaira(0), UpToKobo: money.FromNaira(5_000_000), RateBps: 120},
+	{FromKobo: money.FromNaira(5_000_000), UpToKobo: money.FromNaira(20_000_000), RateBps: 95},
+	{FromKobo: money.FromNaira(20_000_000), UpToKobo: 0, RateBps: 75},
 }
 
 // AdvanceFacilitationBps is 1.00% of advance volume — deliberately well under
 // what a payday lender charges a worker, and it carries no credit risk for us
 // because every advance is netted out of the same payroll we run.
 const AdvanceFacilitationBps int64 = 100
+
+// EarlyFundingRebateBps is 25.00% off the monthly payroll fee when an employer
+// maintains an active dedicated funding pool with RequireFundingCoverage enabled
+// (sharing partner-bank treasury float yield with the business owner).
+const EarlyFundingRebateBps int64 = 2500
+
+// PartnerCommissionBps is 15.00% recurring revenue share paid to grassroots
+// ward agents, local bookkeepers, or HR partners who onboard and support SMEs.
+const PartnerCommissionBps int64 = 1500
 
 const bpsDenominator int64 = 10_000
 
@@ -158,6 +171,27 @@ func AdvanceFee(volume money.Kobo) (money.Kobo, error) {
 		return 0, ErrNegativeVolume
 	}
 	return volume.Percent(AdvanceFacilitationBps, bpsDenominator)
+}
+
+// EarlyFundingRebate returns the 25% payroll-fee credit earned when an employer
+// maintains an active pre-funded settlement pool with coverage guardrails on.
+func EarlyFundingRebate(payrollFee money.Kobo, eligible bool) (money.Kobo, error) {
+	if payrollFee < 0 {
+		return 0, ErrNegativeVolume
+	}
+	if !eligible || payrollFee == 0 {
+		return 0, nil
+	}
+	return payrollFee.Percent(EarlyFundingRebateBps, bpsDenominator)
+}
+
+// PartnerCommission returns the 15% recurring share earned by a local accountant,
+// HR consultant, or grassroots ward partner on the net platform fee.
+func PartnerCommission(netPlatformFee money.Kobo) (money.Kobo, error) {
+	if netPlatformFee < 0 {
+		return 0, ErrNegativeVolume
+	}
+	return netPlatformFee.Percent(PartnerCommissionBps, bpsDenominator)
 }
 
 // NextTier reports where the next, cheaper band starts and its rate, so the UI

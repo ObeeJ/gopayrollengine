@@ -1,30 +1,42 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, CreditCard, Home, UserCircle } from "lucide-react";
-import { LogoMark, Logo } from "@/components/ui/logo";
-import { useRouter } from "next/navigation";
+import { Logo } from "@/components/ui/logo";
 import { useEffect, useState } from "react";
-import { useSession } from "@/stores/auth";
+import { api } from "@/lib/api";
+import { useAuth, useSession } from "@/stores/auth";
 import { NavList, Sidebar } from "./sidebar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const { ready, session } = useSession();
+  const setToken = useAuth((s) => s.setToken);
+  const signOut = useAuth((s) => s.signOut);
   const [open, setOpen] = useState(false);
 
-  // TODO(auth): wire this back before shipping. The app must only open for a signed-in
-  // person who has set their own password:
-  //   useEffect(() => {
-  //     if (!ready) return;
-  //     if (!session) router.replace("/sign-in");
-  //     else if (session.role === "worker") router.replace("/worker");
-  //     else if (session.mustChangePassword) router.replace("/set-password");
-  //   }, [ready, session, router]);
-  void ready; void session; void router;
+  useEffect(() => {
+    if (!ready) return;
+    if (!session) router.replace("/sign-in");
+    else if (session.role === "worker") router.replace("/worker");
+    else if (session.mustChangePassword) router.replace("/set-password");
+  }, [ready, session, router]);
+
+  // Keep long employer sessions alive via POST /api/v1/auth/refresh every 20 minutes.
+  useEffect(() => {
+    if (!ready || !session || session.role === "worker" || session.mustChangePassword) return;
+    const id = window.setInterval(() => {
+      void api<{ token?: string }>("/auth/refresh", { method: "POST", body: {}, handle401: true })
+        .then((r) => {
+          if (r?.token) setToken(r.token, false);
+        })
+        .catch(() => {});
+    }, 20 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [ready, session, setToken]);
 
   // Esc closes the mobile menu.
   useEffect(() => {
@@ -34,25 +46,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // TODO(auth): wire this back: if (!ready || !session || session.mustChangePassword || session.role === "worker") return null;
+  if (!ready || !session || session.mustChangePassword || session.role === "worker") return null;
 
   return (
-    <div className="min-h-screen bg-canvas lg:flex lg:gap-6 lg:p-4">
+    <div className="min-h-screen bg-canvas lg:flex">
       <Sidebar />
 
-      {/* Phone top bar: same as Topnorch's mobile dashboard (blurred, gradient badge) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-canvas/90 px-5 py-3.5 backdrop-blur-md lg:hidden">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#38BDF8] via-[#0284C7] to-[#0284C7] text-white shadow-xs">
-          <LogoMark bare className="h-6 w-6" />
-        </div>
+      {/* Phone top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
+        <Link href="/" className="inline-flex items-center">
+          <Logo />
+        </Link>
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open menu"
           aria-expanded={open}
-          className="grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-white text-muted shadow-2xs hover:border-brand/50 hover:text-brand-dark"
+          className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-line bg-white text-ink hover:border-brand-line hover:bg-brand-soft/50"
         >
-          <Menu size={20} />
+          <Menu size={19} />
         </button>
       </header>
 
@@ -77,15 +89,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <NavList onNavigate={() => setOpen(false)} />
+            <div className="mt-auto border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  signOut();
+                  router.replace("/sign-in");
+                }}
+                className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-semibold text-body hover:bg-brand-soft"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                Sign out
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-2 lg:px-0 lg:py-2 lg:pb-2">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 lg:px-8 lg:py-7 lg:pb-10">{children}</main>
 
-      {/* Floating bottom bar, as on Topnorch's phone dashboard */}
-      <nav aria-label="Quick links" className="fixed bottom-4 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 lg:hidden">
-        <ul className="flex items-center justify-around rounded-[32px] border-[1.5px] border-brand bg-white/95 px-2 py-2.5 shadow-2xl backdrop-blur-md sm:px-4">
+      {/* Docked mobile bottom bar (no-slop-ui: solid white, 1px hairline border, no heavy glassmorphic shadow) */}
+      <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
+        <ul className="mx-auto flex max-w-md items-center justify-around px-2 py-2">
           {[
             { href: "/overview", label: "Overview", icon: Home },
             { href: "/payroll", label: "Payroll", icon: CreditCard },

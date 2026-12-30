@@ -51,8 +51,7 @@ describe("api()", () => {
     expect((fetch as jest.Mock).mock.calls[0][1].headers.Authorization).toBeUndefined();
   });
 
-  // TODO(auth): re-enable with the 401 handling in lib/api.ts
-  it.skip("a 401 on a signed-in call ends the session and returns to sign-in with the path", async () => {
+  it("a 401 on a signed-in call ends the session and returns to sign-in with the path", async () => {
     (fetch as jest.Mock).mockReturnValue(respond(401, { error: "unauthorized" }));
     await expect(api("/employees/")).rejects.toBeInstanceOf(ApiError);
     expect(useAuth.getState().session).toBeNull();
@@ -62,8 +61,7 @@ describe("api()", () => {
     expect(decodeURIComponent(url)).toContain("from=/staff/new?a=1");
   });
 
-  // TODO(auth): re-enable with the 401 handling in lib/api.ts
-  it.skip("tells the sign-in screen when an Add staff draft was kept", async () => {
+  it("tells the sign-in screen when an Add staff draft was kept", async () => {
     sessionStorage.setItem("draft:add-staff", "{}");
     (fetch as jest.Mock).mockReturnValue(respond(401, {}));
     await expect(api("/employees/")).rejects.toThrow();

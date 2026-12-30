@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { PayrollDetail } from "@/components/payroll/payroll-detail";
 import { RunPayrollModal } from "@/components/payroll/run-payroll-modal";
+import { StatutoryScheduleCard } from "@/components/payroll/statutory-schedule";
 import { Timesheets } from "@/components/payroll/timesheets";
 import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ function PayrollInner() {
         <div className="space-y-4">
           {selected && <PayrollDetail key={selected} id={selected} />}
           <Timesheets />
+          <StatutoryScheduleCard />
         </div>
       </div>
 

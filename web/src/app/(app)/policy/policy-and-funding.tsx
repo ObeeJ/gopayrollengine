@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { LegalShieldCard } from "@/components/app/legal-shield-card";
 import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -22,6 +23,7 @@ export function PolicyAndFunding() {
     <div className="max-w-3xl space-y-6">
       <PageHeader eyebrow="Advances and pay" title="Policy & Funding" subtitle="The rules for earned-wage advances and pay, and the account that funds them." />
       <div className="space-y-6 [&>*]:rise">
+        <LegalShieldCard />
         <AdvancePolicy />
         <PayRules />
         <FundingAccount />
@@ -38,7 +40,7 @@ function AdvancePolicy() {
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { register, handleSubmit, control, reset, formState: { errors, isDirty } } = useForm<z.input<typeof policySchema>, unknown, PolicyValues>({
+  const { register, handleSubmit, control, reset, setValue, formState: { errors, isDirty } } = useForm<z.input<typeof policySchema>, unknown, PolicyValues>({
     resolver: zodResolver(policySchema),
     mode: "onTouched",
   });
@@ -62,6 +64,27 @@ function AdvancePolicy() {
 
   return (
     <Card title="Earned-wage advances">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-line bg-surface p-3.5 text-xs">
+        <div className="max-w-lg text-body">
+          <p className="font-semibold text-dark">Nigerian Labour Act Safe Cap + 25% Fee Rebate</p>
+          <p className="mt-0.5">
+            Setting max advance to <strong>33%</strong> keeps deductions within Nigerian Labour Act s.5 (one-third rule), and requiring funding coverage unlocks a <strong>25% discount</strong> on your monthly payroll fee.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          block={false}
+          size="sm"
+          onClick={() => {
+            setValue("maxAccrualPct", 33, { shouldDirty: true, shouldValidate: true });
+            setValue("requireFunding", true, { shouldDirty: true, shouldValidate: true });
+            toast("Applied 33% Labour Act cap + 25% rebate rule — click Save below");
+          }}
+        >
+          Apply safe preset
+        </Button>
+      </div>
       <form
         noValidate
         className="space-y-5"

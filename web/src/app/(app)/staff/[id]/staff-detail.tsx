@@ -15,7 +15,7 @@ import { FieldError, MoneyField, SelectField, TextField } from "@/components/ui/
 import { Modal, ModalIcon } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { useConsents, useEmployees, useIssueGrant, useRecordConsent, useTerminateEmployee } from "@/hooks/queries";
+import { useConsents, useEmployees, useHardshipGrants, useIssueGrant, useRecordConsent, useTerminateEmployee } from "@/hooks/queries";
 import { ApiError } from "@/lib/api";
 import { formatNaira, parseNairaToKobo } from "@/lib/money";
 import { type GrantValues, TERMINATE_REASONS, type TerminateValues, grantSchema, terminateSchema } from "@/lib/schemas/staff";
@@ -84,6 +84,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
   const [terminated, setTerminated] = useState(false);
 
   const grant = useIssueGrant(id);
+  const grantsHistory = useHardshipGrants(id);
   const consents = useConsents(id);
   const record = useRecordConsent(id);
   const terminate = useTerminateEmployee(id);
@@ -115,6 +116,31 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
             <Button type="submit" block={false} size="sm" disabled={!active}>Review and send</Button>
           </div>
         </form>
+
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Past hardship grants</p>
+          {grantsHistory.isPending ? (
+            <Skeleton className="mt-2 h-12 w-full" />
+          ) : (grantsHistory.data?.data.length ?? 0) === 0 ? (
+            <p className="mt-2 text-sm text-body">No emergency grants have been sent to {first} yet.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line/60 text-sm">
+              {grantsHistory.data!.data.map((g) => (
+                <li key={g.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <p className="font-semibold tabular-nums text-ink">{formatNaira(g.amount_kobo)}</p>
+                    <p className="text-xs text-body">
+                      {g.reason} · {new Date(g.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </p>
+                  </div>
+                  <Badge tone={g.status === "disbursed" ? "success" : g.status === "failed" ? "danger" : "warning"}>
+                    {g.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
 
       <Card title="Consent records">

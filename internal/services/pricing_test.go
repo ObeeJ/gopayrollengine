@@ -16,13 +16,13 @@ func TestPayrollFeeMarginalTiers(t *testing.T) {
 		fee    money.Kobo
 	}{
 		{"zero", 0, 0},
-		{"₦1M is all in the 3.5% band", naira(1_000_000), naira(35_000)},
-		{"exactly ₦5M", naira(5_000_000), naira(175_000)},
-		{"one kobo over ₦5M uses the 3% band for that kobo", naira(5_000_000) + 1, naira(175_000) + 0}, // 1 kobo × 3% rounds to 0
-		{"₦7.5M = 175k + 2.5M×3%", naira(7_500_000), naira(175_000 + 75_000)},
-		{"exactly ₦10M", naira(10_000_000), naira(175_000 + 150_000)},
-		{"₦25M = 325k + 15M×2.5%", naira(25_000_000), naira(325_000 + 375_000)},
-		{"₦100M", naira(100_000_000), naira(325_000 + 90_000_000*25/1000)},
+		{"₦1M is all in the 1.20% band", naira(1_000_000), naira(12_000)},
+		{"exactly ₦5M", naira(5_000_000), naira(60_000)},
+		{"one kobo over ₦5M uses the 0.95% band for that kobo", naira(5_000_000) + 1, naira(60_000) + 0}, // 1 kobo × 0.95% rounds to 0
+		{"₦10M = 60k + 5M×0.95%", naira(10_000_000), naira(60_000 + 47_500)},
+		{"exactly ₦20M = 60k + 15M×0.95%", naira(20_000_000), naira(60_000 + 142_500)},
+		{"₦30M = 202.5k + 10M×0.75%", naira(30_000_000), naira(202_500 + 75_000)},
+		{"₦100M = 202.5k + 80M×0.75%", naira(100_000_000), naira(202_500 + 600_000)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -34,6 +34,23 @@ func TestPayrollFeeMarginalTiers(t *testing.T) {
 				t.Fatalf("fee = %d, want %d", got.FeeKobo, c.fee)
 			}
 		})
+	}
+}
+
+func TestEarlyFundingRebateAndPartnerCommission(t *testing.T) {
+	// ₦5M payroll → ₦60,000 gross fee; 25% early-funding rebate = ₦15,000 → net ₦45,000 (0.90% effective!)
+	rebate, err := EarlyFundingRebate(naira(60_000), true)
+	if err != nil || rebate != naira(15_000) {
+		t.Fatalf("rebate = %d (err %v), want ₦15,000", rebate, err)
+	}
+	none, err := EarlyFundingRebate(naira(60_000), false)
+	if err != nil || none != 0 {
+		t.Fatalf("ineligible rebate = %d (err %v), want 0", none, err)
+	}
+	// 15% partner commission on ₦45,000 net fee = ₦6,750 recurring monthly income for local accountant/agent.
+	share, err := PartnerCommission(naira(45_000))
+	if err != nil || share != naira(6_750) {
+		t.Fatalf("partner share = %d (err %v), want ₦6,750", share, err)
 	}
 }
 
@@ -137,25 +154,27 @@ func TestValidateTiers(t *testing.T) {
 
 func TestNextTier(t *testing.T) {
 	at, rate, ok := NextTier(naira(4_000_000), DefaultPayrollTiers)
-	if !ok || at != naira(5_000_000) || rate != 300 {
+	if !ok || at != naira(5_000_000) || rate != 95 {
 		t.Fatalf("got %d %d %v", at, rate, ok)
 	}
 	at, rate, ok = NextTier(naira(7_000_000), DefaultPayrollTiers)
-	if !ok || at != naira(10_000_000) || rate != 250 {
+	if !ok || at != naira(20_000_000) || rate != 75 {
 		t.Fatalf("got %d %d %v", at, rate, ok)
 	}
-	if _, _, ok = NextTier(naira(10_000_000), DefaultPayrollTiers); ok {
+	if _, _, ok = NextTier(naira(20_000_000), DefaultPayrollTiers); ok {
 		t.Fatal("top band has no next tier")
 	}
 }
 
-// Unit-economics guard: even the cheapest band must stay far above our own
-// absorbed cost per payout, or "we absorb transfer fees" would lose money.
+// Unit-economics guard: even the cheapest band after the 25% early-funding rebate
+// must stay well above our absorbed cost per payout.
 func TestCheapestBandStillCoversAbsorbedTransferCost(t *testing.T) {
 	const providerFee = money.Kobo(5000) // ₦50: a deliberately pessimistic per-transfer charge
-	smallestSalary := naira(30_000)      // roughly the national minimum wage
-	fee, _ := smallestSalary.Percent(250, bpsDenominator)
-	if fee <= providerFee {
-		t.Fatalf("2.5%% of a ₦30k salary (%d kobo) does not cover a ₦50 transfer fee", fee)
+	smallestSalary := naira(70_000)      // Nigerian national minimum wage
+	fee, _ := smallestSalary.Percent(75, bpsDenominator)
+	rebate, _ := EarlyFundingRebate(fee, true)
+	net := fee - rebate
+	if net <= providerFee {
+		t.Fatalf("net fee (%d kobo) on a ₦70k salary does not cover a ₦50 transfer fee", net)
 	}
 }

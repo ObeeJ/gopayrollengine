@@ -3,18 +3,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
   BillingQuote,
+  BillingRateCard,
   BillingStatement,
+  CSVImportResult,
   ComplianceReport,
   ConsentRecord,
   Employee,
   EmployerUser,
   EwaPolicy,
   FundingStatus,
+  HardshipGrant,
+  LegalPosture,
   Page,
   PayrollListEntry,
   PayrollPolicy,
   PayrollView,
   Predictive,
+  StatutorySchedule,
   TimeEntry,
   WorkforceDependency,
 } from "@/lib/types";
@@ -114,6 +119,31 @@ export const useBillingQuote = (amountKobo: number, enabled: boolean) =>
     queryFn: () => api<BillingQuote>(`/billing/quote?amount_kobo=${amountKobo}`),
   });
 
+export const useBillingPricing = () =>
+  useQuery({
+    queryKey: ["billing", "pricing"],
+    queryFn: () => api<BillingRateCard>("/billing/pricing"),
+  });
+
+export const useHardshipGrants = (employeeId: string | undefined) =>
+  useQuery({
+    queryKey: ["hardship-grants", employeeId],
+    enabled: !!employeeId,
+    queryFn: () => api<{ data: HardshipGrant[]; total: number }>(`/employees/${employeeId}/hardship-grants`),
+  });
+
+export const useStatutorySchedule = (includeNhf = false) =>
+  useQuery({
+    queryKey: ["statutory-schedule", includeNhf],
+    queryFn: () => api<StatutorySchedule>(`/payrolls/statutory-schedule?include_nhf=${includeNhf ? "true" : "false"}`),
+  });
+
+export const useLegalPosture = () =>
+  useQuery({
+    queryKey: ["legal-posture"],
+    queryFn: () => api<LegalPosture>("/legal-posture"),
+  });
+
 /* ─────────────────────────── mutations ─────────────────────────── */
 
 function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: string[][]) {
@@ -158,13 +188,21 @@ export type NewEmployee = {
 };
 
 export const useCreateEmployee = () =>
-  useInvalidating((v: NewEmployee) => api<Employee>("/employees/", { body: v, idempotent: true }), [["employees"], ["workforce"]]);
+  useInvalidating((v: NewEmployee) => api<Employee>("/employees/", { body: v, idempotent: true }), [["employees"], ["workforce"], ["statutory-schedule"]]);
+
+export const useImportEmployees = () => {
+  const once = useStickyKeys();
+  return useInvalidating(
+    (csv: string) => once(`csv:${csv.length}:${csv.slice(0, 48)}`, (key) => api<CSVImportResult>("/employees/import", { body: { csv }, idempotent: key })),
+    [["employees"], ["workforce"], ["statutory-schedule"]],
+  );
+};
 
 export const useUpdateEmployee = (id: string) =>
-  useInvalidating((v: Partial<NewEmployee>) => api<Employee>(`/employees/${id}`, { method: "PATCH", body: v }), [["employees"]]);
+  useInvalidating((v: Partial<NewEmployee>) => api<Employee>(`/employees/${id}`, { method: "PATCH", body: v }), [["employees"], ["statutory-schedule"]]);
 
 export const useTerminateEmployee = (id: string) =>
-  useInvalidating((v: { reason: string }) => api<Employee>(`/employees/${id}/terminate`, { body: v }), [["employees"], ["workforce"]]);
+  useInvalidating((v: { reason: string }) => api<Employee>(`/employees/${id}/terminate`, { body: v }), [["employees"], ["workforce"], ["statutory-schedule"]]);
 
 // Money-moving calls take an explicit idempotency key that the CALLER keeps until the
 // action succeeds, so a timeout followed by a second click retries the same action
@@ -173,13 +211,13 @@ export const useIssueGrant = (id: string) =>
   useInvalidating(
     (v: { amount: number; reason: string; key: string }) =>
       api<unknown>(`/employees/${id}/hardship-grants`, { body: { amount: v.amount, reason: v.reason }, idempotent: v.key }),
-    [["funding"]],
+    [["funding"], ["hardship-grants", id]],
   );
 
 export const useRecordConsent = (employeeId: string) =>
   useInvalidating(
     (v: { consent_type: string; granted: boolean }) => api<unknown>("/consent/", { body: { employee_id: employeeId, ...v } }),
-    [["consent", employeeId]],
+    [["consent", employeeId], ["legal-posture"]],
   );
 
 export const useCreatePayroll = () =>
@@ -237,10 +275,10 @@ export const useResetPassword = () =>
   });
 
 export const useSavePolicy = () =>
-  useInvalidating((v: Partial<EwaPolicy> & { counselling_contact?: string }) => api<EwaPolicy>("/policy/", { method: "PUT", body: v }), [["policy"]]);
+  useInvalidating((v: Partial<EwaPolicy> & { counselling_contact?: string }) => api<EwaPolicy>("/policy/", { method: "PUT", body: v }), [["policy"], ["legal-posture"], ["billing"]]);
 
 export const useSavePayrollPolicy = () =>
   useInvalidating((v: PayrollPolicy) => api<PayrollPolicy>("/payroll-policy/", { method: "PUT", body: v }), [["payroll-policy"]]);
 
 export const useProvisionFunding = () =>
-  useInvalidating((v: { contact_email: string }) => api<unknown>("/funding-account/", { body: v }), [["funding"]]);
+  useInvalidating((v: { contact_email: string }) => api<unknown>("/funding-account/", { body: v }), [["funding"], ["legal-posture"], ["billing"]]);

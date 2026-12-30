@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { ImportCsvModal } from "@/components/staff/import-csv-modal";
 import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function Staff() {
   const [page, setPage] = useState(1);
   const [per, setPer] = useState(10);
   const [denied, setDenied] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const rows = useMemo(() => {
     const all = data?.data ?? [];
@@ -50,9 +52,14 @@ export function Staff() {
         eyebrow="Your team"
         title="Staff"
         actions={
-          <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>
-            <Plus size={16} aria-hidden="true" /> Add Staff
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" block={false} size="sm" onClick={() => (isAdmin ? setImportOpen(true) : setDenied(true))}>
+              <Upload size={15} aria-hidden="true" /> Upload CSV
+            </Button>
+            <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>
+              <Plus size={16} aria-hidden="true" /> Add Staff
+            </Button>
+          </div>
         }
       />
 
@@ -169,6 +176,7 @@ export function Staff() {
       {data && data.total > data.data.length && (
         <p className="mt-3 text-sm text-muted">Showing the first {data.data.length} of {data.total} staff. Search covers these.</p>
       )}
+      <ImportCsvModal open={importOpen} onClose={() => setImportOpen(false)} />
       <NoPermissionModal open={denied} onClose={() => setDenied(false)} action="add staff" />
     </div>
   );

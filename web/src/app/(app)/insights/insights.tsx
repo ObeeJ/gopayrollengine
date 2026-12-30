@@ -85,9 +85,7 @@ function Forecast() {
 
 function Compliance() {
   const { session } = useSession();
-  // TODO(auth): wire this back before shipping: `const allowed = session?.role === "compliance";`
-  void session;
-  const allowed = true;
+  const allowed = session?.role === "compliance";
   const { data, isPending, isError, error, refetch } = useCompliance(allowed);
   if (!allowed)
     return (

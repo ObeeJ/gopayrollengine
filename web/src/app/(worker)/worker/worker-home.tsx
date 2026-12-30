@@ -11,7 +11,7 @@ import { CountUp } from "@/components/ui/motion";
 import { FieldError, MoneyField, SelectField, Switch, TextField } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { useAddBill, useAdvances, useBills, useMyTimeEntries, usePayslips, useRemoveBill, useRequestAdvance, useSaveSavings, useSavings, useSubmitTime, useWages } from "@/hooks/worker";
+import { useAddBill, useAdvances, useBills, useBillTiming, useMyTimeEntries, usePayslips, useRemoveBill, useRequestAdvance, useSaveSavings, useSavings, useSubmitTime, useWages } from "@/hooks/worker";
 import { ApiError } from "@/lib/api";
 import { periodLabel } from "@/lib/format";
 import { formatNaira, parseNairaToKobo } from "@/lib/money";
@@ -24,9 +24,9 @@ export function WorkerHome() {
   const [tab, setTab] = useState<Tab>("pay");
   return (
     <div>
-      <PageHeader eyebrow="Your earnings" title="My pay" subtitle="What you have earned, and what you can do with it. You are never charged a fee." />
+      <PageHeader eyebrow="Your money" title="My pay" subtitle="Collect money you have already worked for — ₦0 fee, zero interest, never a loan." />
       <div className="mt-5">
-        <Tabs label="Sections" value={tab} onChange={setTab} tabs={[{ id: "pay", label: "Earned pay" }, { id: "payslips", label: "Payslips" }, { id: "time", label: "Timesheets" }, { id: "plan", label: "Savings & bills" }]} />
+        <Tabs label="Sections" value={tab} onChange={setTab} tabs={[{ id: "pay", label: "Collect early pay" }, { id: "payslips", label: "Salary receipts" }, { id: "time", label: "Daily hours" }, { id: "plan", label: "Savings & bills" }]} />
       </div>
       <div className="mt-5 space-y-4">
         {tab === "pay" && <Pay />}
@@ -58,13 +58,13 @@ function Pay() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Tile label={`Earned so far in ${periodLabel(w.period)}`} value={money(w.earned_to_date)} />
-        <Tile label="You can take now" value={money(w.max_advance)} />
-        <Tile label="Already taken, to be taken off your next pay" value={money(w.outstanding)} />
+        <Tile label={`Worked for so far (${periodLabel(w.period)})`} value={money(w.earned_to_date)} />
+        <Tile label="Ready to collect now (₦0 fee)" value={money(w.max_advance)} />
+        <Tile label="Already collected (comes off payday)" value={money(w.outstanding)} />
       </div>
 
-      <Card title="Take an advance">
-        <p className="-mt-2 mb-4 text-sm text-body">Take part of the pay you have already earned. It comes off your next payday. No fee. {w.draws_this_month} of {w.max_draws} advances used this month. Smallest advance: {formatNaira(w.minimum_draw)}.</p>
+      <Card title="Collect part of your pay early">
+        <p className="-mt-2 mb-4 text-sm text-body">This is NOT a loan — it is money you already worked for. You pay <strong>₦0 fee</strong>, and it simply comes off your next salary. ({w.draws_this_month} of {w.max_draws} times used this month · minimum {formatNaira(w.minimum_draw)}).</p>
         <form
           noValidate
           className="space-y-4"
@@ -219,6 +219,7 @@ function Plan() {
   const savings = useSavings();
   const save = useSaveSavings();
   const bills = useBills();
+  const timing = useBillTiming();
   const add = useAddBill();
   const remove = useRemoveBill();
   const toast = useToasts((s) => s.push);
@@ -237,6 +238,40 @@ function Plan() {
           </div>
         )}
       </Card>
+
+      {timing.data && timing.data.bills.length > 0 && (
+        <Card title="Payday bill-timing assistant">
+          <p className="-mt-2 mb-3 text-sm text-body">
+            Next payday:{" "}
+            <strong>
+              {new Date(timing.data.next_payday).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            </strong>
+            . Bills due before payday total <strong>{formatNaira(timing.data.total_due_before_payday)}</strong> (your ₦0-fee earned pay today can cover{" "}
+            <strong>{formatNaira(timing.data.total_coverable)}</strong>).
+          </p>
+          <ul className="divide-y divide-line/60 text-sm">
+            {timing.data.bills.map((entry) => (
+              <li key={entry.bill.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div>
+                  <span className="font-semibold text-ink">{entry.bill.name}</span>{" "}
+                  <span className="text-body">· {formatNaira(entry.bill.amount_kobo)}</span>
+                  <span className="block text-xs text-muted">
+                    Due {new Date(entry.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </span>
+                </div>
+                {entry.mismatched ? (
+                  <Badge tone={entry.coverable ? "success" : "warning"}>
+                    {entry.coverable ? "Before payday · coverable free" : "Before payday · larger than earned"}
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">After payday</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card title="Bills to plan around">
         <p className="-mt-2 mb-4 text-sm text-body">Tell us your regular bills and we will help you time any advance so you are not caught short.</p>
         {(bills.data?.data ?? []).map((b) => (

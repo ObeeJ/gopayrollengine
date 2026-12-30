@@ -7,6 +7,8 @@ type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** full width (forms) vs. natural width (toolbars) */
   block?: boolean;
   size?: "md" | "sm";
+  /** pill shape reserved for marketing/landing CTAs; app controls stay 8px */
+  pill?: boolean;
 };
 
 const VARIANT: Record<Variant, string> = {
@@ -24,6 +26,7 @@ export function Button({
   variant = "primary",
   block = true,
   size = "md",
+  pill = false,
   className = "",
   type = "button",
   ...rest
@@ -33,8 +36,10 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading}
-      className={`flex cursor-pointer items-center justify-center gap-2 rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
-        size === "md" ? "h-12 px-4 text-base" : "h-10 px-4 text-sm"
+      className={`flex cursor-pointer items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
+        pill ? "rounded-full" : "rounded-lg"
+      } ${
+        size === "md" ? "h-11 px-4 text-sm" : "h-9 px-3.5 text-sm"
       } ${block ? "w-full" : "w-auto"} ${VARIANT[variant]} ${className}`}
       {...rest}
     >

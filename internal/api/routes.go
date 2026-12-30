@@ -100,6 +100,7 @@ func SetupRouter() *gin.Engine {
 	complianceHandler := &handlers.ComplianceHandler{}
 	d2cHandler := &handlers.D2CHandler{BankLinkUnavailable: d2cProvider == nil}
 	dashboardHandler := handlers.NewDashboardHandler(services.NewEmployerDashboardService(empRepo))
+	moatHandler := handlers.NewMoatHandler(ewaService)
 
 	v1 := r.Group("/api/v1")
 	{
@@ -139,6 +140,9 @@ func SetupRouter() *gin.Engine {
 		// /worker/auth/login: there is no identity yet to gate this behind.
 		v1.POST("/d2c/signup", middleware.AuthRateLimit(), d2cHandler.Signup)
 
+		// Public zero-signup grassroots tax & fee comparison calculator.
+		v1.GET("/public/calculator", moatHandler.PublicCalculator)
+
 		// Employer routes — JWT → tenant → residency → employer gate → role gate.
 		employer := v1.Group("/")
 		employer.Use(middleware.JWTAuth())
@@ -159,6 +163,7 @@ func SetupRouter() *gin.Engine {
 			employees := employer.Group("/employees")
 			{
 				employees.POST("/", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), empHandler.CreateEmployee)
+				employees.POST("/import", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), empHandler.ImportEmployees)
 				employees.GET("/", empHandler.GetEmployees)
 				employees.PATCH("/:id", middleware.RequireRole("admin"), empHandler.UpdateEmployee)
 				employees.POST("/:id/terminate", middleware.RequireRole("admin"), empHandler.TerminateEmployee)
@@ -170,6 +175,7 @@ func SetupRouter() *gin.Engine {
 			{
 				payrolls.POST("/", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.CreatePayroll)
 				payrolls.GET("/", payrollHandler.ListPayrolls)
+				payrolls.GET("/statutory-schedule", payrollHandler.GetStatutorySchedule)
 				payrolls.GET("/:id", payrollHandler.GetPayroll)
 				payrolls.POST("/:id/retry", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.RetryPayroll)
 				payrolls.POST("/:id/items/:item_id/resolve", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.ResolvePayrollItem)
@@ -227,6 +233,7 @@ func SetupRouter() *gin.Engine {
 				payrollPolicy.GET("/", payrollPolicyHandler.GetPayrollPolicy)
 				payrollPolicy.PUT("/", middleware.RequireRole("admin"), payrollPolicyHandler.UpdatePayrollPolicy)
 			}
+			employer.GET("/legal-posture", moatHandler.GetLegalPosture)
 		}
 
 		// Worker routes — JWT → tenant → residency → worker gate; same fence as employer side.

@@ -107,7 +107,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
   return (
     <>
       <Card title="Hardship Grant">
-        <p className="-mt-2 mb-4 text-sm text-body">A one-off payment to {first}, sent to their bank. It is not deducted from their pay.</p>
+        <p className="-mt-2 mb-4 text-sm text-body">Emergency gift to {first}, sent straight to their bank. It is NOT a loan and is never subtracted from their salary.</p>
         <form
           noValidate
           className="space-y-4"
@@ -147,6 +147,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
       </Card>
 
       <Card title="Consent records">
+        <p className="-mt-2 mb-4 text-sm text-body">Proof that {first} agreed to receive salaries and early pay — keeps your business protected under Nigerian law.</p>
         {consents.isPending ? (
           <Skeleton className="h-16 w-full" />
         ) : (

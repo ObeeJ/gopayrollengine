@@ -51,6 +51,7 @@ export function Staff() {
       <PageHeader
         eyebrow="Your team"
         title="Staff"
+        subtitle="Add your workers one by one, or upload your Excel list in seconds."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" block={false} size="sm" onClick={() => (isAdmin ? setImportOpen(true) : setDenied(true))}>

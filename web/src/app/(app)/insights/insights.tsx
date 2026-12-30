@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -26,9 +27,9 @@ export function Insights() {
   const tab: Tab = params.get("tab") === "compliance" ? "compliance" : "forecast";
   return (
     <div className="max-w-5xl">
-      <PageHeader eyebrow="Overview of your team" title="Insights" subtitle="What is coming, how your team is coping, and whether you are in good order." />
+      <PageHeader eyebrow="Overview of your team" title="Insights" subtitle="See how much cash you need for next payday, how often staff collect early pay, and your safety records." />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
-        <Tabs label="Insight sections" value={tab} onChange={(t) => router.replace(`/insights${t === "compliance" ? "?tab=compliance" : ""}`)} tabs={[{ id: "forecast", label: "Forecast and reliance" }, { id: "compliance", label: "Compliance" }]} />
+        <Tabs label="Insight sections" value={tab} onChange={(t) => router.replace(`/insights${t === "compliance" ? "?tab=compliance" : ""}`)} tabs={[{ id: "forecast", label: "Next payday & team health" }, { id: "compliance", label: "Safety check" }]} />
       </div>
       <div className="mt-5 space-y-4">{tab === "forecast" ? <Forecast /> : <Compliance />}</div>
     </div>
@@ -90,8 +91,18 @@ function Compliance() {
   if (!allowed)
     return (
       <Card>
-        <p className="font-bold text-ink">Compliance reports are for the compliance role</p>
-        <p className="mt-1 text-sm text-body">Ask an admin to give you the Compliance role, or ask someone who has it to share the report.</p>
+        <p className="font-bold text-ink">Detailed audit reports are for your auditor / compliance login</p>
+        <p className="mt-1 text-sm text-body">
+          For your everyday Nigerian law &amp; 25% discount check, open{" "}
+          <Link href="/policy" className="font-semibold text-brand hover:underline">
+            Policy &amp; Funding
+          </Link>
+          . To give an accountant auditor access, open{" "}
+          <Link href="/settings" className="font-semibold text-brand hover:underline">
+            Settings → Manage Access
+          </Link>
+          .
+        </p>
       </Card>
     );
   if (isPending) return <Skeleton className="h-48 w-full" />;

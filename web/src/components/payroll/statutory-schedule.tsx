@@ -107,7 +107,7 @@ export function StatutoryScheduleCard() {
                   <th className="px-3 py-2.5 text-right font-semibold">Gross</th>
                   <th className="px-3 py-2.5 text-right font-semibold">PAYE Tax</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Pension (8%)</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Safe 1/3 EWA Cap</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Safe 1/3 Early-Pay Limit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">

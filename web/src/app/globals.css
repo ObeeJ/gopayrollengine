@@ -163,3 +163,91 @@ button:not(:disabled):active { transform: scale(0.98); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---- Calm mode: plain backgrounds, no entrance animations, no hover jumps ---- */
+body,
+.grain-bg,
+:is(.min-h-screen, .min-h-dvh):is([class^='bg-'], [class*=' bg-']),
+:is(.min-h-screen, .min-h-dvh).bg-white {
+  background-image: none !important;
+}
+.rise { animation: none !important; opacity: 1 !important; transform: none !important; }
+.lift:hover { transform: none !important; box-shadow: none !important; }
+html { scroll-behavior: auto; }
+/* Slightly larger, easier-to-read body text everywhere */
+body { font-size: 1.0625rem; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: " ▾"; color: var(--color-brand-dark); }
+details[open] > summary::after { content: " ▴"; }
+
+/* ---- Landing page motion. The signed-in app stays calm; only the public page moves. ---- */
+.word { display: inline-block; }
+.sweep { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-block: 4px; transition: background-size 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.sweep:hover, .sweep:focus-visible { background-size: 100% 1px; }
+.place { transition: flex-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.glow { position: relative; }
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, 30%), rgb(186 230 253 / 0.38), transparent 70%);
+}
+.glow:hover::before { opacity: 1; }
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%); translate: -100% 0; }
+.shine:hover::after { translate: 100% 0; transition: translate 0.7s ease; }
+
+.fee-range { appearance: none; height: 44px; cursor: pointer; background: transparent; --on: var(--color-brand-line); --off: rgb(255 255 255 / 0.2); --knob: #fff; }
+.fee-range-light { --on: var(--color-brand); --off: var(--color-line); --knob: var(--color-dark); }
+.fee-range::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--on) var(--fill, 0%), var(--off) var(--fill, 0%)); }
+.fee-range::-moz-range-track { height: 6px; background: linear-gradient(90deg, var(--on) var(--fill, 0%), var(--off) var(--fill, 0%)); }
+.fee-range::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--knob); transition: scale 0.2s ease; }
+.fee-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--knob); }
+.fee-range:hover::-webkit-slider-thumb { scale: 1.15; }
+.fee-range:active::-webkit-slider-thumb { scale: 0.92; }
+
+.landing details { interpolate-size: allow-keywords; }
+.landing details::details-content { height: 0; overflow: clip; transition: height 0.35s ease, content-visibility 0.35s allow-discrete; }
+.landing details[open]::details-content { height: auto; }
+
+.read-progress { display: none; }
+
+@keyframes word-up { from { opacity: 0; transform: translateY(0.45em) rotate(3deg); } }
+@keyframes settle { from { transform: scale(1.12); } }
+@keyframes drop { from { grid-template-rows: 0fr; opacity: 0; translate: 0 -24px; } to { grid-template-rows: 1fr; } }
+@keyframes nudge { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgb(2 132 199 / 0); } 71% { box-shadow: 0 0 0 0 rgb(2 132 199 / 0.55); } 99% { box-shadow: 0 0 0 14px rgb(2 132 199 / 0); } }
+@keyframes travel-x { from { left: 0; opacity: 0; } 15%, 85% { opacity: 1; } to { left: 100%; opacity: 0; } }
+@keyframes travel-y { from { top: 0; opacity: 0; } 15%, 85% { opacity: 1; } to { top: 100%; opacity: 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+.travel { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) { scroll-behavior: smooth; }
+  .word { animation: word-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards; }
+  .enter { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) backwards; }
+  .settle { animation: settle 5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .drop { animation: drop 0.55s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+  .nudge { animation: nudge 2.6s ease-out infinite; }
+  .travel { display: block; left: -4px; top: 0; animation: travel-y 1.8s ease-in-out infinite; }
+  @media (min-width: 48rem) { .travel { left: 0; top: -4px; animation-name: travel-x; } }
+
+  /* Hidden only when scripts can run to show it again. */
+  @media (scripting: enabled) {
+    [data-reveal="up"], [data-reveal="stagger"] > * { transition: opacity 0.7s ease var(--d, 0ms), translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms); }
+    [data-reveal="up"]:not([data-seen]), [data-reveal="stagger"]:not([data-seen]) > * { opacity: 0; translate: 0 36px; }
+    [data-reveal="stagger"] > :nth-child(2) { transition-delay: 110ms; }
+    [data-reveal="stagger"] > :nth-child(3) { transition-delay: 220ms; }
+    /* Clip the child, not the watched box: a clipped box never counts as "in view". */
+    [data-reveal="wipe"] > * { clip-path: inset(0); transition: clip-path 1.1s cubic-bezier(0.7, 0, 0.2, 1); }
+    [data-reveal="wipe"]:not([data-seen]) > * { clip-path: inset(0 0 88% 0); }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .read-progress { display: block; position: fixed; inset: 0 0 auto; z-index: 50; height: 3px; background: var(--color-brand); transform-origin: left; animation: grow-x linear both; animation-timeline: scroll(root); }
+  }
+}

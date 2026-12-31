@@ -10,10 +10,16 @@ const errs = watchErrors(p);
 
 // --- landing page + grassroots calculator + guards and sign-in ---
 await p.goto(BASE + "/");
-await p.getByRole("heading", { name: /Run payday in minutes/i }).waitFor();
+await p.getByRole("heading", { name: /One click\. Everybody gets alert/i }).waitFor();
+t.check("hero headline is white, so it can be read over the dark photo", (await p.getByRole("heading", { level: 1 }).evaluate((h) => getComputedStyle(h).color)) === "rgb(255, 255, 255)");
 await p.screenshot({ path: `${SHOTS}/landing-page-plain.png`, fullPage: true });
 t.check("public landing page renders with mutual-benefit pricing & moat", (await p.getByText("1.20%").count()) > 0);
 t.check("grassroots ward calculator proves 68% savings (Save ₦34,250.00/mo) + ₦0 tax under ₦800k", (await p.getByText(/Save ₦34,250\.00\/mo/i).count()) > 0);
+await p.getByLabel("Workers").first().fill("80");
+await p.getByLabel(/Monthly pay/).first().fill("250000");
+await p.getByRole("button", { name: "See my cost" }).first().click();
+await p.locator("#calculator").getByText("₦20,000,000.00").waitFor();
+t.check("cost form at the top fills in the calculator (80 × ₦250,000 = ₦20m)", (await p.getByLabel("Typical monthly pay per worker (₦)").inputValue()) === "250000");
 await p.goto(BASE + "/overview");
 await p.waitForURL("**/sign-in");
 t.check("signed-out visit to a protected page goes to sign-in", true);

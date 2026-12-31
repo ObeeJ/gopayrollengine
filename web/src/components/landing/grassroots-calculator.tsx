@@ -1,9 +1,12 @@
 "use client";
 
-import { Check, Copy, Sparkles } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { API_URL } from "@/lib/api";
+import { payrollFee } from "@/lib/fee";
 import { formatNaira } from "@/lib/money";
+import { useCost } from "@/stores/cost";
+import { Tween } from "./motion";
 
 const PRESETS = [
   { label: "Market Shop / Bakery (5 staff)", staff: 5, salaryNaira: 50_000 },
@@ -17,15 +20,7 @@ function computeWedge(staff: number, salaryNaira: number) {
   const monthlyKobo = Math.max(0, Math.round((salaryNaira || 0) * 100));
   const totalVol = monthlyKobo * count;
 
-  // Marginal tiers: 0-5M @ 120bps, 5M-20M @ 95bps, >20M @ 75bps
-  const b1Cap = 5_000_000 * 100;
-  const b2Cap = 20_000_000 * 100;
-  const s1 = Math.min(totalVol, b1Cap);
-  const s2 = totalVol > b1Cap ? Math.min(totalVol, b2Cap) - b1Cap : 0;
-  const s3 = totalVol > b2Cap ? totalVol - b2Cap : 0;
-  const baseFee = Math.floor((s1 * 120) / 10000) + Math.floor((s2 * 95) / 10000) + Math.floor((s3 * 75) / 10000);
-  const rebate = Math.floor((baseFee * 2500) / 10000);
-  const preFundedFee = baseFee - rebate;
+  const { baseFee, preFundedFee } = payrollFee(totalVol);
   const partnerShare = Math.floor((preFundedFee * 1500) / 10000);
 
   const perSeatFee = count * 2_000 * 100;
@@ -66,8 +61,7 @@ function computeWedge(staff: number, salaryNaira: number) {
 }
 
 export function GrassrootsCalculator() {
-  const [staff, setStaff] = useState(25);
-  const [salaryNaira, setSalaryNaira] = useState(70_000);
+  const { staff, salaryNaira, setStaff, setSalaryNaira } = useCost();
   const [partnerCode, setPartnerCode] = useState("WARD-PARTNER");
   const [copied, setCopied] = useState(false);
 
@@ -96,12 +90,12 @@ export function GrassrootsCalculator() {
   };
 
   return (
-    <div className="card-surface rounded-2xl border border-line bg-white p-6 sm:p-8">
+    <div className="border border-dark bg-white p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-dark">CHECK YOUR COST IN 5 SECONDS</p>
+          <p className="text-sm font-semibold text-brand-dark">Check your cost</p>
           <h3 className="mt-1 text-xl font-semibold tracking-tight text-dark sm:text-2xl">
-            Slide to see what you pay, what your workers save, and what partners earn.
+            Slide to see what you would pay.
           </h3>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -115,7 +109,7 @@ export function GrassrootsCalculator() {
                   setStaff(p.staff);
                   setSalaryNaira(p.salaryNaira);
                 }}
-                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                className={`cursor-pointer border px-3.5 py-2.5 text-sm font-semibold ${
                   active
                     ? "border-brand bg-brand-soft text-brand-dark"
                     : "border-line bg-surface text-body hover:border-brand-line"
@@ -129,9 +123,9 @@ export function GrassrootsCalculator() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
+        <div className="space-y-4 border border-line bg-surface p-4">
           <div>
-            <label htmlFor="calc-staff" className="block text-xs font-semibold text-body">
+            <label htmlFor="calc-staff" className="block text-sm font-semibold text-body">
               Number of staff: <strong className="font-mono text-dark">{r.count}</strong>
             </label>
             <input
@@ -141,12 +135,12 @@ export function GrassrootsCalculator() {
               max={250}
               value={staff}
               onChange={(e) => setStaff(Number(e.target.value))}
-              className="mt-2 w-full accent-brand"
+              className="mt-2 h-8 w-full cursor-pointer accent-brand"
             />
           </div>
 
           <div>
-            <label htmlFor="calc-salary" className="block text-xs font-semibold text-body">
+            <label htmlFor="calc-salary" className="block text-sm font-semibold text-body">
               Typical monthly pay per worker (₦)
             </label>
             <input
@@ -156,11 +150,11 @@ export function GrassrootsCalculator() {
               step={5000}
               value={salaryNaira}
               onChange={(e) => setSalaryNaira(Number(e.target.value))}
-              className="mt-1.5 h-10 w-full rounded-lg border border-line bg-white px-3 font-mono text-sm text-ink"
+              className="mt-1.5 h-11 w-full border border-line bg-white px-3 font-mono text-sm text-ink"
             />
           </div>
 
-          <div className="border-t border-line pt-3 text-xs text-body">
+          <div className="border-t border-line pt-3 text-sm text-body">
             <div className="flex justify-between">
               <span>Monthly payroll total</span>
               <strong className="font-mono text-dark">{formatNaira(r.totalVol)}</strong>
@@ -172,46 +166,39 @@ export function GrassrootsCalculator() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-brand-line bg-brand-soft/45 p-4">
-            <p className="text-xs font-bold text-brand-dark">YOUR MONTHLY FEE</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-dark">{formatNaira(r.preFundedFee)}</p>
-            <p className="mt-1 text-xs text-body">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="border border-brand-line bg-brand-soft/45 p-4">
+            <p className="text-sm font-bold text-brand-dark">Your monthly fee</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-dark"><Tween value={r.preFundedFee} format={formatNaira} /></p>
+            <p className="mt-1 text-sm text-body">
               Other apps charge {formatNaira(r.perSeatFee)} (₦2k/person)
             </p>
             {r.savingsVsPerSeat > 0 && (
-              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-dark">
-                <Sparkles size={12} aria-hidden="true" /> Save {formatNaira(r.savingsVsPerSeat)}/mo
+              <p className="mt-2 inline-flex items-center gap-1 bg-white px-2.5 py-0.5 text-sm font-semibold text-brand-dark">
+                Save {formatNaira(r.savingsVsPerSeat)}/mo
               </p>
             )}
           </div>
 
-          <div className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs font-bold text-muted">GOVERNMENT TAX PER WORKER</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-dark">{formatNaira(r.monthlyPaye)}</p>
-            <p className="mt-1 text-xs text-body">
+          <div className="border border-line bg-surface p-4">
+            <p className="text-sm font-bold text-muted">Government tax per worker</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-dark"><Tween value={r.monthlyPaye} format={formatNaira} /></p>
+            <p className="mt-1 text-sm text-body">
               {r.taxExempt
                 ? "₦0 Tax! Exempt under Nigeria's ₦800k/year law"
                 : `After 8% pension (${formatNaira(r.empPension)}/mo)`}
             </p>
-            <p className="mt-2 text-xs font-semibold text-brand-dark">Early pay charge to worker: ₦0</p>
+            <p className="mt-2 text-sm font-semibold text-brand-dark">Early pay charge to worker: ₦0</p>
           </div>
 
-          <div className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs font-bold text-muted">AGENT / ACCOUNTANT REWARD (15%)</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-dark">{formatNaira(r.partnerShare)}</p>
-            <p className="mt-1 text-xs text-body">
-              Paid every month per shop;{" "}
-              <strong className="text-ink">{formatNaira(r.partnerShare * 10)}/mo</strong> if you bring 10 shops.
-            </p>
-          </div>
         </div>
       </div>
 
-      {/* Grassroots Partner Referral Link Generator */}
-      <div className="mt-6 flex flex-col justify-between gap-3 rounded-xl border border-line bg-canvas px-4 py-3.5 sm:flex-row sm:items-center">
-        <div className="text-xs text-body">
-          <strong className="text-dark">Know shop owners, schools, or clinics?</strong> Type your name or code below and share your link to earn 15% every month.
+      <details className="mt-6 border border-line bg-canvas px-4 py-3.5">
+        <summary className="cursor-pointer text-sm font-semibold text-dark">Are you an accountant or agent? Earn 15% every month</summary>
+        <div className="mt-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="text-sm text-body">
+          For each shop you bring, you earn <strong>{formatNaira(r.partnerShare)}</strong> a month on this example ({formatNaira(r.partnerShare * 10)} for 10 shops). Type your name or code and share your link.
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -219,18 +206,19 @@ export function GrassrootsCalculator() {
             value={partnerCode}
             onChange={(e) => setPartnerCode(e.target.value)}
             placeholder="YOUR-CODE"
-            className="h-9 w-36 rounded-lg border border-line bg-white px-2.5 font-mono text-xs uppercase text-ink"
+            className="h-11 w-36 border border-line bg-white px-2.5 font-mono text-sm uppercase text-ink"
           />
           <button
             type="button"
             onClick={copyPartnerLink}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-dark px-3 text-xs font-semibold text-white hover:bg-brand-dark"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 bg-dark px-3 text-sm font-semibold text-white hover:bg-brand-dark"
           >
             {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
             {copied ? "Link copied" : "Copy partner link"}
           </button>
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

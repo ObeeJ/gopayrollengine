@@ -145,3 +145,18 @@ func (h *PayrollHandler) ResolvePayrollItem(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to resolve payment"})
 	}
 }
+
+// GetStatutorySchedule — GET /api/v1/payrolls/statutory-schedule?include_nhf=true.
+// Computes the organization's Nigeria Tax Act (2025/2026) PAYE, Pension (8%/10%),
+// optional NHF (2.5%), and Nigerian Labour Act 1/3 safe deduction cap across active staff.
+func (h *PayrollHandler) GetStatutorySchedule(c *gin.Context) {
+	orgID := middleware.OrgID(c)
+	includeNHF := c.Query("include_nhf") == "true" || c.Query("include_nhf") == "1"
+	sched, err := h.Service.GetStatutorySchedule(c.Request.Context(), orgID, includeNHF)
+	if err != nil {
+		middleware.Logger.Error("statutory schedule failed", "org_id", orgID, "error", err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to compute statutory schedule"})
+		return
+	}
+	c.JSON(http.StatusOK, sched)
+}

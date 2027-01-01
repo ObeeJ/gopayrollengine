@@ -199,9 +199,9 @@ func TestRequestAdvance_ApprovedPostsLedgerAndCapsAtEarnings(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 	require.False(t, el.Blocked, "a fresh worker mid-period should be eligible: %s", el.BlockedReason)
 
@@ -230,7 +230,7 @@ func TestRequestAdvance_ApprovedPostsLedgerAndCapsAtEarnings(t *testing.T) {
 func TestRequestAdvance_OverEarningsIsDeclinedAndRecorded(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(10_000_000), "idem-big", "127.0.0.1")
@@ -270,7 +270,7 @@ func TestRequestAdvance_PolicyDisabledDeclinesCleanly(t *testing.T) {
 		AbsoluteCapKobo: money.FromNaira(200_000),
 		MinDrawKobo:     money.FromNaira(1_000),
 	}).Error)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(10_000), "idem-disabled", "127.0.0.1")
@@ -287,7 +287,7 @@ func TestRequestAdvance_InactiveAccountDeclinesCleanly(t *testing.T) {
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
 	require.NoError(t, models.DB.Model(&models.Employee{}).Where("id = ?", employeeID).
 		Update("is_active", false).Error)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(10_000), "idem-inactive", "127.0.0.1")
@@ -302,7 +302,7 @@ func TestRequestAdvance_InactiveAccountDeclinesCleanly(t *testing.T) {
 func TestRequestAdvance_NoSalaryOnFileDeclinesCleanly(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, 0)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(10_000), "idem-nosalary", "127.0.0.1")
@@ -317,7 +317,7 @@ func TestRequestAdvance_NoSalaryOnFileDeclinesCleanly(t *testing.T) {
 func TestRequestAdvance_IsIdempotent(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	first, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(1_000), "same-request", "127.0.0.1")
@@ -352,7 +352,7 @@ func markDisbursed(t *testing.T, orgID, advanceID string) {
 func TestSettleAdvancesForPayrollItem_UndisbursedAdvanceIsCancelledNotDeducted(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(4_000), "undisbursed-1", "127.0.0.1")
@@ -392,7 +392,7 @@ func TestSettleAdvancesForPayrollItem_RecoversTheAdvance(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -438,7 +438,7 @@ func TestSettleAdvancesForPayrollItem_RecoversTheAdvance(t *testing.T) {
 func TestSettleAdvancesForPayrollItem_IsIdempotent(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(3_000)
 	advance, _, err := svc.RequestAdvance(
@@ -481,7 +481,7 @@ func TestSettleAdvancesForPayrollItem_IsIdempotent(t *testing.T) {
 func TestSettleAdvancesForPayrollItem_PartialWhenAvailableIsInsufficient(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -524,7 +524,7 @@ func TestSettleAdvancesForPayrollItem_PartialWhenAvailableIsInsufficient(t *test
 func TestSettleAdvancesForPayrollItem_PartialThenCompletesOnNextRun(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -571,7 +571,7 @@ func TestSettleAdvancesForPayrollItem_PartialThenCompletesOnNextRun(t *testing.T
 func TestSettleAdvancesForPayrollItem_OldestAdvanceRecoveredFirst(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	period := time.Now().Format(PeriodLayout)
 
@@ -621,7 +621,7 @@ func TestSettleAdvancesForPayrollItem_OldestAdvanceRecoveredFirst(t *testing.T) 
 func TestSettleAdvancesForPayrollItem_CarriesRemainderIntoALaterPeriod(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -669,7 +669,7 @@ func TestSettleAdvancesForPayrollItem_CarriesRemainderIntoALaterPeriod(t *testin
 func TestOutstandingTx_PriorPeriodDebtReducesLaterPeriodCapButNotDrawCount(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	priorPeriod := time.Now().AddDate(0, -1, 0).Format(PeriodLayout)
 	leftover := models.EWAAdvance{
@@ -686,7 +686,7 @@ func TestOutstandingTx_PriorPeriodDebtReducesLaterPeriodCapButNotDrawCount(t *te
 		return tx.Create(&leftover).Error
 	}))
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	assert.GreaterOrEqual(t, int64(el.Outstanding), int64(money.FromNaira(3_000)),
@@ -703,6 +703,8 @@ func TestOutstandingTx_PriorPeriodDebtReducesLaterPeriodCapButNotDrawCount(t *te
 func setupRLSTestRole(t *testing.T) {
 	t.Helper()
 	require.NoError(t, models.DB.Exec(`
+		-- Packages test in parallel on one database; take turns changing its roles.
+		SELECT pg_advisory_xact_lock(727001);
 		DO $$
 		BEGIN
 			IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rls_test_user') THEN
@@ -720,7 +722,7 @@ func TestEWAAdvances_AreTenantIsolated(t *testing.T) {
 	skipIfNoDB(t)
 	orgA, employeeA := seedWorker(t, money.FromNaira(300_000))
 	orgB, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, _, err := svc.RequestAdvance(
 		context.Background(), orgA, employeeA, money.FromNaira(1_000), "iso-1", "127.0.0.1")
@@ -761,7 +763,7 @@ func TestEWAAdvances_AreTenantIsolated(t *testing.T) {
 func TestEWAAdvances_OwnScopeStillReadable(t *testing.T) {
 	skipIfNoDB(t)
 	orgA, employeeA := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, _, err := svc.RequestAdvance(
 		context.Background(), orgA, employeeA, money.FromNaira(1_000), "iso-2", "127.0.0.1")
@@ -808,7 +810,7 @@ func TestEligibility_WorkerFloorCapsAvailable(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	// Late in the month, so accrual is well above the ₦10,000 the floor
 	// leaves spendable. On the first few working days of a month the
@@ -842,9 +844,9 @@ func TestEligibility_ProjectsThePaycheckConsequence(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	// Nothing drawn yet, so the projected payday is the whole salary.
@@ -867,7 +869,7 @@ func TestEligibility_ProjectedPaydayFallsAfterDrawing(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -875,7 +877,7 @@ func TestEligibility_ProjectedPaydayFallsAfterDrawing(t *testing.T) {
 	require.NoError(t, err)
 	markDisbursed(t, orgID, advance.ID)
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	expected, err := salary.Sub(drawn)
@@ -892,7 +894,7 @@ func TestEligibility_ProjectedPaydayExcludesUndisbursedAdvances(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -900,7 +902,7 @@ func TestEligibility_ProjectedPaydayExcludesUndisbursedAdvances(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, models.AdvanceApproved, advance.Status, "left undisbursed on purpose")
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	assert.Equal(t, salary, el.ProjectedPayday,
@@ -918,7 +920,7 @@ func TestEligibility_ProjectedPaydayIncludesDisbursedAdvances(t *testing.T) {
 	skipIfNoDB(t)
 	salary := money.FromNaira(300_000)
 	orgID, employeeID := seedWorker(t, salary)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -926,7 +928,7 @@ func TestEligibility_ProjectedPaydayIncludesDisbursedAdvances(t *testing.T) {
 	require.NoError(t, err)
 	markDisbursed(t, orgID, advance.ID)
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	expected, err := salary.Sub(drawn)
@@ -940,7 +942,7 @@ func TestEligibility_ProjectedPaydayIncludesDisbursedAdvances(t *testing.T) {
 func TestSetProtectedPayday_RaisingIsImmediate(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	pref, err := svc.SetProtectedPayday(
 		context.Background(), orgID, employeeID, money.FromNaira(50_000), time.Now())
@@ -968,7 +970,7 @@ func TestSetProtectedPayday_RaisingIsImmediate(t *testing.T) {
 func TestSetProtectedPayday_LoweringIsRateLimited(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	now := time.Now()
 
 	_, err := svc.SetProtectedPayday(context.Background(), orgID, employeeID, money.FromNaira(100_000), now)
@@ -993,7 +995,7 @@ func TestSetProtectedPayday_LoweringIsRateLimited(t *testing.T) {
 func TestSetProtectedPayday_ConsecutiveLoweringsAreEachRateLimited(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	policy := models.DefaultEWAPolicy(orgID, money.NGN)
 	cooldown := time.Duration(policy.CoolingOffHours) * time.Hour
 
@@ -1015,7 +1017,7 @@ func TestSetProtectedPayday_ConsecutiveLoweringsAreEachRateLimited(t *testing.T)
 func TestMarkSubmittedToProvider_RecordsReferenceWithoutTransitioning(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(5_000), "submit-1", "127.0.0.1")
@@ -1044,7 +1046,7 @@ func TestMarkSubmittedToProvider_RecordsReferenceWithoutTransitioning(t *testing
 func TestMarkSubmittedToProvider_RefusesDoubleSubmission(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(5_000), "submit-2", "127.0.0.1")
@@ -1070,7 +1072,7 @@ func TestMarkSubmittedToProvider_RefusesDoubleSubmission(t *testing.T) {
 func TestConfirmDisbursed_TransitionsApprovedToDisbursed(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(5_000), "confirm-1", "127.0.0.1")
@@ -1093,7 +1095,7 @@ func TestConfirmDisbursed_TransitionsApprovedToDisbursed(t *testing.T) {
 func TestCancelAdvance_ReversesReceivableAfterProviderRejection(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	drawn := money.FromNaira(5_000)
 	advance, _, err := svc.RequestAdvance(
@@ -1135,7 +1137,7 @@ func TestCancelAdvance_ReversesReceivableAfterProviderRejection(t *testing.T) {
 func TestCancelAdvance_StaleStatusIsReported(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(
 		context.Background(), orgID, employeeID, money.FromNaira(5_000), "cancel-2", "127.0.0.1")

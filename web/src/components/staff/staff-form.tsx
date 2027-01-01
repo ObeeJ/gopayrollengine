@@ -16,7 +16,7 @@ import { type StaffValues, staffSchema } from "@/lib/schemas/staff";
 import { staffEditSchema } from "@/lib/schemas/staff.edit";
 import type { Employee } from "@/lib/types";
 import { useToasts } from "@/stores/toast";
-import { NoPermissionModal, useIsAdmin } from "./permission";
+import { NoPermissionModal, useCanEdit } from "./permission";
 
 type Values = StaffValues & { bvn: string };
 
@@ -44,7 +44,7 @@ function apiMessage(err: unknown) {
 
 export function StaffForm({ employee }: { employee?: Employee }) {
   const router = useRouter();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const editing = !!employee;
   const [denied, setDenied] = useState(false);
@@ -100,7 +100,7 @@ export function StaffForm({ employee }: { employee?: Employee }) {
   }, [all, editing]);
 
   const submit = handleSubmit((v) => {
-    if (!isAdmin) return setDenied(true);
+    if (!canEdit) return setDenied(true);
     setServerError(null);
     const kobo = parseNairaToKobo(v.amount) ?? 0;
     const name = `${v.firstName} ${v.lastName}`.trim();

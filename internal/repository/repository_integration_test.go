@@ -222,6 +222,8 @@ func TestEmployeeEmail_StoredAsCiphertext(t *testing.T) {
 func setupRLSTestRole(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	require.NoError(t, db.Exec(`
+		-- Packages test in parallel on one database; take turns changing its roles.
+		SELECT pg_advisory_xact_lock(727001);
 		DO $$
 		BEGIN
 			IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rls_test_user') THEN

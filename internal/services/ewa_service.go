@@ -79,6 +79,9 @@ type EWAService struct {
 	// computed from PredictNextPayday instead of blocking outright on
 	// ErrD2CProviderUnavailable.
 	D2CProvider banklink.Provider
+
+	// now is the clock for new draws; nil means time.Now. Tests set it.
+	now func() time.Time
 }
 
 // NewEWAService constructs the service.
@@ -621,6 +624,9 @@ func (s *EWAService) RequestAdvance(
 		}
 
 		now := time.Now()
+		if s.now != nil {
+			now = s.now()
+		}
 		el, err := s.eligibilityTx(ctx, tx, orgID, employeeID, now)
 		if err != nil {
 			return err

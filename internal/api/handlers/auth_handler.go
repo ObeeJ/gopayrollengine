@@ -17,6 +17,7 @@ import (
 type AuthHandler struct {
 	OrgRepo repository.OrganizationRepository
 	Users   *services.EmployerUserService
+	Codes   *services.EmailCodeService
 }
 
 // dummyPasswordHash — compared against when the org doesn't exist, so an
@@ -96,12 +97,54 @@ func (h *AuthHandler) loginUser(c *gin.Context, email, password string) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "login failed"})
 		return
 	}
+	respondSession(c, http.StatusOK, u)
+}
+
+// SignUp handles POST /api/v1/auth/signup — public. A business opens its own
+// account with three answers and is signed in straight away. The account is
+// unverified: see middleware.VerificationGate for what that allows.
+func (h *AuthHandler) SignUp(c *gin.Context) {
+	var req struct {
+		BusinessName string `json:"business_name" binding:"required"`
+		Email        string `json:"email" binding:"required"`
+		Password     string `json:"password" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondBindError(c, err)
+		return
+	}
+	_, u, err := h.Users.SignUp(c.Request.Context(), req.BusinessName, req.Email, req.Password, c.ClientIP())
+	switch {
+	case err == nil:
+		// They are in either way; the set-up page offers to send it again.
+		if err := sendEmailCode(c, h.Users, h.Codes, u); err != nil {
+			middleware.Logger.Error("sign-up email code not sent", "user_id", u.ID, "error", err.Error())
+		}
+		respondSession(c, http.StatusCreated, u)
+	case errors.Is(err, services.ErrInvalidEmployerUser):
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	default:
+		middleware.Logger.Error("business sign-up failed", "error", err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create the account"})
+	}
+}
+
+func sendEmailCode(c *gin.Context, users *services.EmployerUserService, codes *services.EmailCodeService, u *models.EmployerUser) error {
+	taken, err := users.EmailTaken(c.Request.Context(), u.Email)
+	if err != nil {
+		return err
+	}
+	return codes.Issue(c.Request.Context(), u.ID, u.Email, c.ClientIP(), taken)
+}
+
+// respondSession signs a person in.
+func respondSession(c *gin.Context, status int, u *models.EmployerUser) {
 	token, err := middleware.IssueUserToken(u.OrganizationID, u.ID, u.Role, u.MustChangePassword, time.Now(), 8*time.Hour)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not issue token"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(status, gin.H{
 		"token": token, "expires_in": "8h", "org_id": u.OrganizationID, "user_id": u.ID,
 		"role": u.Role, "must_change_password": u.MustChangePassword,
 	})

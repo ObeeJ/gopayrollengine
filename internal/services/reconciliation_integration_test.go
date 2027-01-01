@@ -59,7 +59,7 @@ func TestReconciliationJob_LedgerMovementWithoutWalletMovementIsDrift(t *testing
 	require.NoError(t, err)
 
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	advance, _, err := svc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "recon-1", "127.0.0.1")
 	require.NoError(t, err)
 	require.Equal(t, models.AdvanceApproved, advance.Status)
@@ -83,7 +83,7 @@ func TestReconciliationJob_DriftWithinThresholdDoesNotAlert(t *testing.T) {
 	require.NoError(t, err)
 
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, _, err = svc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "recon-2", "127.0.0.1")
 	require.NoError(t, err)
 

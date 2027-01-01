@@ -1,0 +1,45 @@
+name: Website
+
+# Checks the website on every pull request. Publishing is not done here: Cloudflare
+# is connected to this repository and publishes main itself (docs/LAUNCH_CHECKLIST.md).
+on:
+  push:
+    branches: ["main"]
+    paths: ["web/**", ".github/workflows/web.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["web/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Website checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:ci
+      - name: Walk through the site in a real browser
+        run: |
+          npm install -g wrangler@4.142.0
+          pnpm exec playwright-core install --with-deps chromium
+          SHOTS="$RUNNER_TEMP" pnpm e2e:mock
+      - name: Build
+        run: pnpm build

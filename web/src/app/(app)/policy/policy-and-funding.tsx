@@ -4,7 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { Locked } from "@/components/app/locked";
+import { LegalShieldCard } from "@/components/app/legal-shield-card";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
 import { FieldError, MoneyField, Switch, TextField } from "@/components/ui/field";
@@ -20,12 +22,15 @@ const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something 
 export function PolicyAndFunding() {
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader eyebrow="Advances and pay" title="Policy & Funding" subtitle="The rules for earned-wage advances and pay, and the account that funds them." />
-      <div className="space-y-6 [&>*]:rise">
-        <AdvancePolicy />
-        <PayRules />
-        <FundingAccount />
-      </div>
+      <PageHeader title="Rules & Wallet" subtitle="Keep your business safe, and see the bank account that pays your team." />
+      <Locked title="Early pay, your wallet and your safety check" points={["Workers collect part of what they already earned, for ₦0", "A bank account in your business name, just for salaries", "A check that your settings follow the law"]}>
+        <div className="space-y-6">
+          <LegalShieldCard />
+          <FundingAccount />
+          <AdvancePolicy />
+          <PayRules />
+        </div>
+      </Locked>
     </div>
   );
 }
@@ -33,12 +38,12 @@ export function PolicyAndFunding() {
 function AdvancePolicy() {
   const { data, isPending, isError, refetch } = usePolicy();
   const save = useSavePolicy();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { register, handleSubmit, control, reset, formState: { errors, isDirty } } = useForm<z.input<typeof policySchema>, unknown, PolicyValues>({
+  const { register, handleSubmit, control, reset, setValue, formState: { errors, isDirty } } = useForm<z.input<typeof policySchema>, unknown, PolicyValues>({
     resolver: zodResolver(policySchema),
     mode: "onTouched",
   });
@@ -61,12 +66,33 @@ function AdvancePolicy() {
   if (isError) return <InlineError message="We couldn't load your advance policy." onRetry={() => void refetch()} />;
 
   return (
-    <Card title="Earned-wage advances">
+    <Card title="Early pay for your staff">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-line bg-surface p-3.5 text-xs">
+        <div className="max-w-lg text-body">
+          <p className="text-sm font-semibold text-dark">Recommended: use the safe settings</p>
+          <p className="mt-0.5 text-sm">
+            Staff can collect up to one-third of what they have earned (the legal limit), only from money in your wallet. You also get <strong>25% off</strong> our fee.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          block={false}
+          size="sm"
+          onClick={() => {
+            setValue("maxAccrualPct", 33, { shouldDirty: true, shouldValidate: true });
+            setValue("requireFunding", true, { shouldDirty: true, shouldValidate: true });
+            toast("Safe settings applied — press Save below");
+          }}
+        >
+          Apply safe preset
+        </Button>
+      </div>
       <form
         noValidate
         className="space-y-5"
         onSubmit={handleSubmit((v) => {
-          if (!isAdmin) return setDenied(true);
+          if (!canEdit) return setDenied(true);
           setError(null);
           save.mutate(
             {
@@ -87,12 +113,24 @@ function AdvancePolicy() {
         <Controller control={control} name="enabled" render={({ field }) => (
           <div className="flex items-center justify-between gap-4 rounded-lg bg-brand-soft/60 p-4">
             <div>
-              <p className="font-bold text-ink">Let staff take advances</p>
-              <p className="text-sm text-body">Staff can draw part of the pay they have already earned. It is recovered at the next payroll. They are never charged.</p>
+              <p className="font-bold text-ink">Let staff collect part of their pay early</p>
+              <p className="text-sm text-body">It is money they already earned. It comes off their next salary, and they pay ₦0.</p>
             </div>
             <Switch checked={field.value} onChange={field.onChange} label="Let staff take advances" />
           </div>
         )} />
+        <Controller control={control} name="requireFunding" render={({ field }) => (
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold text-ink">Only allow early pay your wallet can cover</p>
+              <p className="text-sm text-body">Keeps you safe, and gives you 25% off our fee.</p>
+            </div>
+            <Switch checked={field.value} onChange={field.onChange} label="Require funding coverage" />
+          </div>
+        )} />
+        <details className="rounded-lg border border-line p-4" open={Object.keys(errors).length > 0}>
+          <summary className="cursor-pointer text-sm font-semibold text-dark">Change advanced limits</summary>
+          <div className="mt-4 space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Most of earned pay available (%)" inputMode="numeric" error={errors.maxAccrualPct?.message} {...register("maxAccrualPct")} />
           <MoneyField label="Cap per person (₦)" error={errors.absoluteCap?.message} {...register("absoluteCap")} />
@@ -102,16 +140,9 @@ function AdvancePolicy() {
           <MoneyField label="Emergency floor (₦)" error={errors.emergencyFloor?.message} {...register("emergencyFloor")} />
         </div>
         <p className="-mt-2 text-xs text-muted">The emergency floor is the amount anyone can still get in a real emergency, however much they have drawn. It can never be zero.</p>
-        <Controller control={control} name="requireFunding" render={({ field }) => (
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-semibold text-ink">Only allow advances your funding account covers</p>
-              <p className="text-sm text-body">Stops advances once your deposits would no longer cover them.</p>
-            </div>
-            <Switch checked={field.value} onChange={field.onChange} label="Require funding coverage" />
-          </div>
-        )} />
         <TextField label="Financial counselling resource (shown to staff who are struggling)" placeholder="e.g. Your bank's money-advice line" error={errors.counsellingName?.message} {...register("counsellingName")} />
+          </div>
+        </details>
         <FieldError message={error ?? undefined} />
         <div className="flex justify-end border-t border-line pt-4">
           <Button type="submit" block={false} size="sm" loading={save.isPending} disabled={!isDirty}>Save advance policy</Button>
@@ -133,7 +164,7 @@ const payRulesSchema = z.object({
 function PayRules() {
   const { data, isPending, isError, refetch } = usePayrollPolicy();
   const save = useSavePayrollPolicy();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,13 +184,14 @@ function PayRules() {
   if (isError) return <InlineError message="We couldn't load your pay rules." onRetry={() => void refetch()} />;
 
   return (
-    <Card title="Hourly pay rules">
-      <p className="-mt-2 mb-4 text-sm text-body">How overtime and special shifts are paid for hourly staff. 1.5× means time and a half.</p>
+    <details className="card-surface rounded-xl border border-line bg-white p-6">
+      <summary className="cursor-pointer text-base font-semibold text-dark">Have hourly workers? Set overtime and night pay</summary>
+      <p className="mb-4 mt-3 text-sm text-body">How overtime and special shifts are paid for hourly staff. 1.5× means time and a half.</p>
       <form
         noValidate
         className="space-y-4"
         onSubmit={handleSubmit((v) => {
-          if (!isAdmin) return setDenied(true);
+          if (!canEdit) return setDenied(true);
           setError(null);
           save.mutate(
             {
@@ -186,14 +218,14 @@ function PayRules() {
         </div>
       </form>
       <NoPermissionModal open={denied} onClose={() => setDenied(false)} action="change pay rules" />
-    </Card>
+    </details>
   );
 }
 
 function FundingAccount() {
   const { data, isPending, isError, refetch } = useFunding();
   const provision = useProvisionFunding();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,15 +238,15 @@ function FundingAccount() {
   if (isError) return <InlineError message="We couldn't load your funding account." onRetry={() => void refetch()} />;
 
   return (
-    <Card title="Funding account">
+    <Card title="Your salary wallet">
       {data.account ? (
         <>
-          <p className="-mt-2 mb-4 text-sm text-body">Deposit money here to fund advances and hardship grants. Anything you send to this account is yours to draw on.</p>
+          <p className="-mt-2 mb-4 text-sm text-body">Put money in this bank account to pay salaries and early pay. Anything you send here stays yours.</p>
           <dl className="divide-y divide-line/70 rounded-lg border border-line text-sm">
             <Row k="Account name" v={data.account.account_name} />
             <Row k="Bank" v={data.account.bank_name} />
             <Row k="Account number" v={data.account.account_number} />
-            <Row k="Advances outstanding" v={formatNaira(data.exposure.minor)} />
+            <Row k="Early pay taken so far" v={formatNaira(data.exposure.minor)} />
           </dl>
         </>
       ) : (
@@ -222,12 +254,12 @@ function FundingAccount() {
           noValidate
           className="space-y-4"
           onSubmit={handleSubmit((v) => {
-            if (!isAdmin) return setDenied(true);
+            if (!canEdit) return setDenied(true);
             setError(null);
             provision.mutate({ contact_email: v.email }, { onSuccess: () => toast("Funding account created"), onError: (e) => setError(errText(e)) });
           })}
         >
-          <p className="-mt-2 text-sm text-body">You do not have a funding account yet. Create one to fund earned-wage advances and hardship grants.</p>
+          <p className="-mt-2 text-sm text-body">You do not have a salary wallet yet. Create one — it is a bank account just for paying your team.</p>
           <TextField label="Contact email for the account" type="email" error={errors.email?.message} {...register("email")} />
           <FieldError message={error ?? undefined} />
           <div className="flex justify-end border-t border-line pt-4">

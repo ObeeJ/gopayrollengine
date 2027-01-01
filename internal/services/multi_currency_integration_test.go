@@ -51,9 +51,9 @@ func seedWorkerWithCurrency(t *testing.T, currency money.Currency, salary money.
 func TestRequestAdvance_NonNGNOrg_PostsLedgerInOrgCurrency(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorkerWithCurrency(t, money.GHS, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 	require.False(t, el.Blocked, "a fresh worker mid-period should be eligible: %s", el.BlockedReason)
 	require.True(t, el.Available.IsPositive())
@@ -82,9 +82,9 @@ func TestRequestAdvance_NonNGNOrg_PostsLedgerInOrgCurrency(t *testing.T) {
 func TestGetEligibility_NonNGNOrg_UsesCurrencyAppropriateDefaultPolicy(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorkerWithCurrency(t, money.GHS, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 
 	ghsDefault := models.DefaultEWAPolicy(orgID, money.GHS)

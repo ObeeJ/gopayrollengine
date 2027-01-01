@@ -23,7 +23,7 @@ import (
 func TestIssueHardshipGrant_ValidatesAndPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	grant, err := svc.IssueHardshipGrant(
 		context.Background(), orgID, employeeID, money.FromNaira(25_000), "rent shortfall", "127.0.0.1")
@@ -40,7 +40,7 @@ func TestIssueHardshipGrant_ValidatesAndPersists(t *testing.T) {
 func TestIssueHardshipGrant_RejectsInvalidInput(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.IssueHardshipGrant(context.Background(), orgID, employeeID, 0, "reason", "127.0.0.1")
 	require.ErrorIs(t, err, ErrInvalidHardshipGrant, "non-positive amount")
@@ -56,7 +56,7 @@ func TestIssueHardshipGrant_RejectsInvalidInput(t *testing.T) {
 func TestIssueHardshipGrant_NeverCreatesAReceivable(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.IssueHardshipGrant(
 		context.Background(), orgID, employeeID, money.FromNaira(25_000), "hardship", "127.0.0.1")
@@ -82,7 +82,7 @@ func TestIssueHardshipGrant_NeverCreatesAReceivable(t *testing.T) {
 func TestIssueHardshipGrant_RespectsFundingCoverageWhenEnabled(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		RequireFundingCoverage: boolPtr(true),
@@ -110,7 +110,7 @@ func TestIssueHardshipGrant_RespectsFundingCoverageWhenEnabled(t *testing.T) {
 func TestGetEligibility_SuggestsHardshipGrantAtDrawLimitWhileStrained(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		MaxDrawsPerPeriod: intPtr(1),
@@ -155,7 +155,7 @@ func TestIssueHardshipGrant_StartsPendingAndSchedulesPayout(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
 
-	grant, err := NewEWAService().IssueHardshipGrant(
+	grant, err := newTestEWA().IssueHardshipGrant(
 		context.Background(), orgID, employeeID, money.FromNaira(5_000), "school fees", "127.0.0.1")
 	require.NoError(t, err)
 	assert.Equal(t, models.GrantPending, grant.Status)
@@ -170,7 +170,7 @@ func TestIssueHardshipGrant_RefusesOtherOrgsAndInactiveEmployees(t *testing.T) {
 	skipIfNoDB(t)
 	orgA, _ := seedWorker(t, money.FromNaira(300_000))
 	orgB, employeeB := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.IssueHardshipGrant(context.Background(), orgA, employeeB, money.FromNaira(1_000), "x", "127.0.0.1")
 	assert.ErrorIs(t, err, ErrHardshipGrantEmployeeIneligible, "the FK alone accepted another org's employee")
@@ -186,7 +186,7 @@ func TestIssueHardshipGrant_RefusesOtherOrgsAndInactiveEmployees(t *testing.T) {
 func TestIssueHardshipGrant_ConcurrentGrantsCannotOverdrawPool(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{RequireFundingCoverage: boolPtr(true)}, "127.0.0.1")
 	require.NoError(t, err)
 	require.NoError(t, models.WithOrgScope(context.Background(), orgID, func(tx *gorm.DB) error {

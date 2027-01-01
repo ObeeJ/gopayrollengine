@@ -1,5 +1,6 @@
 "use client";
 
+import { Money } from "@/components/ui/money";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -7,11 +8,29 @@ import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
-import { CountUp } from "@/components/ui/motion";
 import { FieldError, MoneyField, SelectField, Switch, TextField } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { useAddBill, useAdvances, useBills, useMyTimeEntries, usePayslips, useRemoveBill, useRequestAdvance, useSaveSavings, useSavings, useSubmitTime, useWages } from "@/hooks/worker";
+import {
+  useAddBill,
+  useAdvances,
+  useBills,
+  useBillTiming,
+  useD2CAuthorizeDebit,
+  useD2CCompleteLink,
+  useD2CInitiateLink,
+  useD2CRevokeDebitMandate,
+  useD2CRevokeLink,
+  useMyTimeEntries,
+  usePayslips,
+  useProtectPayday,
+  useRemoveBill,
+  useRequestAdvance,
+  useSaveSavings,
+  useSavings,
+  useSubmitTime,
+  useWages,
+} from "@/hooks/worker";
 import { ApiError } from "@/lib/api";
 import { periodLabel } from "@/lib/format";
 import { formatNaira, parseNairaToKobo } from "@/lib/money";
@@ -24,9 +43,9 @@ export function WorkerHome() {
   const [tab, setTab] = useState<Tab>("pay");
   return (
     <div>
-      <PageHeader eyebrow="Your earnings" title="My pay" subtitle="What you have earned, and what you can do with it. You are never charged a fee." />
+      <PageHeader eyebrow="Your money" title="My pay" subtitle="Collect money you have already worked for — ₦0 fee, zero interest, never a loan." />
       <div className="mt-5">
-        <Tabs label="Sections" value={tab} onChange={setTab} tabs={[{ id: "pay", label: "Earned pay" }, { id: "payslips", label: "Payslips" }, { id: "time", label: "Timesheets" }, { id: "plan", label: "Savings & bills" }]} />
+        <Tabs label="Sections" value={tab} onChange={setTab} tabs={[{ id: "pay", label: "Collect early pay" }, { id: "payslips", label: "Salary receipts" }, { id: "time", label: "Daily hours" }, { id: "plan", label: "Savings & bills" }]} />
       </div>
       <div className="mt-5 space-y-4">
         {tab === "pay" && <Pay />}
@@ -38,7 +57,7 @@ export function WorkerHome() {
   );
 }
 
-const money = (n: number) => <CountUp value={n / 100} format={(x) => formatNaira(x * 100)} />;
+const money = (n: number) => <Money count kobo={n} />;
 const wellbeingOf = (b: unknown): Wellbeing | undefined => (b && typeof b === "object" ? ((b as { wellbeing?: Wellbeing }).wellbeing) : undefined);
 
 function Pay() {
@@ -58,13 +77,13 @@ function Pay() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Tile label={`Earned so far in ${periodLabel(w.period)}`} value={money(w.earned_to_date)} />
-        <Tile label="You can take now" value={money(w.max_advance)} />
-        <Tile label="Already taken, to be taken off your next pay" value={money(w.outstanding)} />
+        <Tile label={`Worked for so far (${periodLabel(w.period)})`} value={money(w.earned_to_date)} />
+        <Tile label="Ready to collect now (₦0 fee)" value={money(w.max_advance)} />
+        <Tile label="Already collected (comes off payday)" value={money(w.outstanding)} />
       </div>
 
-      <Card title="Take an advance">
-        <p className="-mt-2 mb-4 text-sm text-body">Take part of the pay you have already earned. It comes off your next payday. No fee. {w.draws_this_month} of {w.max_draws} advances used this month. Smallest advance: {formatNaira(w.minimum_draw)}.</p>
+      <Card title="Collect part of your pay early">
+        <p className="-mt-2 mb-4 text-sm text-body">This is NOT a loan — it is money you already worked for. You pay <strong>₦0 fee</strong>, and it simply comes off your next salary. ({w.draws_this_month} of {w.max_draws} times used this month · minimum {formatNaira(w.minimum_draw)}).</p>
         <form
           noValidate
           className="space-y-4"
@@ -149,7 +168,7 @@ function Payslips() {
             </div>
             <Badge tone={p.state === "paid" ? "success" : "neutral"}>{p.state}</Badge>
           </div>
-          <p className="mt-3 text-3xl font-bold text-ink">{formatNaira(p.net)}</p>
+          <p className="figure mt-3 text-3xl font-bold text-dark"><Money kobo={p.net} /></p>
           {p.breakdown_available && (
             <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
               {p.gross != null && <Line k="Gross pay" v={formatNaira(p.gross)} />}
@@ -219,6 +238,7 @@ function Plan() {
   const savings = useSavings();
   const save = useSaveSavings();
   const bills = useBills();
+  const timing = useBillTiming();
   const add = useAddBill();
   const remove = useRemoveBill();
   const toast = useToasts((s) => s.push);
@@ -237,6 +257,40 @@ function Plan() {
           </div>
         )}
       </Card>
+
+      {timing.data && timing.data.bills.length > 0 && (
+        <Card title="Payday bill-timing assistant">
+          <p className="-mt-2 mb-3 text-sm text-body">
+            Next payday:{" "}
+            <strong>
+              {new Date(timing.data.next_payday).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            </strong>
+            . Bills due before payday total <strong>{formatNaira(timing.data.total_due_before_payday)}</strong> (your ₦0-fee earned pay today can cover{" "}
+            <strong>{formatNaira(timing.data.total_coverable)}</strong>).
+          </p>
+          <ul className="divide-y divide-line/60 text-sm">
+            {timing.data.bills.map((entry) => (
+              <li key={entry.bill.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+                <div>
+                  <span className="font-semibold text-ink">{entry.bill.name}</span>{" "}
+                  <span className="text-body">· {formatNaira(entry.bill.amount_kobo)}</span>
+                  <span className="block text-xs text-muted">
+                    Due {new Date(entry.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </span>
+                </div>
+                {entry.mismatched ? (
+                  <Badge tone={entry.coverable ? "success" : "warning"}>
+                    {entry.coverable ? "Before payday · coverable free" : "Before payday · larger than earned"}
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">After payday</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card title="Bills to plan around">
         <p className="-mt-2 mb-4 text-sm text-body">Tell us your regular bills and we will help you time any advance so you are not caught short.</p>
         {(bills.data?.data ?? []).map((b) => (
@@ -253,6 +307,198 @@ function Plan() {
         </form>
         <FieldError message={billErr ?? undefined} />
       </Card>
+
+      <ProtectedPaydayCard />
+      <DirectBankLinkCard />
     </>
+  );
+}
+
+function ProtectedPaydayCard() {
+  const protect = useProtectPayday();
+  const toast = useToasts((s) => s.push);
+  const [floorNaira, setFloorNaira] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  return (
+    <Card title="Minimum money to keep for payday">
+      <p className="-mt-2 mb-4 text-sm text-body">
+        Set an amount that early pay can never touch, so you always take at least this much home on payday.
+      </p>
+      <form
+        noValidate
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setErr(null);
+          const kobo = parseNairaToKobo(floorNaira);
+          if (kobo === null || kobo < 0) return setErr("Enter a valid Naira amount like 25,000");
+          protect.mutate(
+            { amount: kobo },
+            {
+              onSuccess: () => toast("Protected payday floor saved"),
+              onError: (er) => setErr(er instanceof ApiError ? er.message : "Could not save floor"),
+            },
+          );
+        }}
+      >
+        <div className="min-w-[200px] flex-1">
+          <MoneyField
+            label="Keep untouched for payday (₦)"
+            placeholder="25,000"
+            value={floorNaira}
+            onChange={(e) => setFloorNaira(e.target.value)}
+          />
+        </div>
+        <Button type="submit" block={false} loading={protect.isPending}>
+          Save floor
+        </Button>
+      </form>
+      <FieldError message={err ?? undefined} />
+    </Card>
+  );
+}
+
+function DirectBankLinkCard() {
+  const initiate = useD2CInitiateLink();
+  const complete = useD2CCompleteLink();
+  const authorize = useD2CAuthorizeDebit();
+  const revokeDebit = useD2CRevokeDebitMandate();
+  const revokeLink = useD2CRevokeLink();
+  const toast = useToasts((s) => s.push);
+
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [linked, setLinked] = useState(false);
+  const [debitAuthorized, setDebitAuthorized] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const onErr = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 503) {
+      setStatusMsg("Your pay is already connected through your employer — no separate bank link is needed.");
+    } else {
+      setStatusMsg(e instanceof ApiError ? e.message : "Action could not be completed right now.");
+    }
+  };
+
+  return (
+    <details className="card-surface rounded-xl border border-line bg-white p-6">
+      <summary className="cursor-pointer text-base font-semibold text-dark">Advanced: connect your bank directly (only if your boss is not on haytcharr)</summary>
+      <p className="mb-4 mt-3 text-sm text-body">
+        If you signed up without an employer, connect your salary bank account here, or turn off permission any time.
+      </p>
+
+      <div className="flex flex-wrap gap-2">
+        {!sessionToken && !linked && (
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            loading={initiate.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              initiate.mutate(undefined, {
+                onSuccess: (r) => {
+                  setSessionToken(r.session_token);
+                  toast("Bank session ready — confirm link below");
+                },
+                onError: onErr,
+              });
+            }}
+          >
+            Connect bank account
+          </Button>
+        )}
+
+        {sessionToken && !linked && (
+          <Button
+            size="sm"
+            block={false}
+            loading={complete.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              complete.mutate(
+                { callback_token: sessionToken, consent: true },
+                {
+                  onSuccess: () => {
+                    setLinked(true);
+                    toast("Bank account linked");
+                  },
+                  onError: onErr,
+                },
+              );
+            }}
+          >
+            Confirm read access
+          </Button>
+        )}
+
+        {linked && !debitAuthorized && (
+          <Button
+            size="sm"
+            block={false}
+            loading={authorize.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              authorize.mutate(
+                { consent: true },
+                {
+                  onSuccess: () => {
+                    setDebitAuthorized(true);
+                    toast("Payday repayment authorized");
+                  },
+                  onError: onErr,
+                },
+              );
+            }}
+          >
+            Allow payday repayment
+          </Button>
+        )}
+
+        {debitAuthorized && (
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            loading={revokeDebit.isPending}
+            onClick={() => {
+              setStatusMsg(null);
+              revokeDebit.mutate(undefined, {
+                onSuccess: () => {
+                  setDebitAuthorized(false);
+                  toast("Repayment debit permission turned off");
+                },
+                onError: onErr,
+              });
+            }}
+          >
+            Stop debit permission
+          </Button>
+        )}
+
+        <Button
+          size="sm"
+          block={false}
+          variant="ghost"
+          loading={revokeLink.isPending}
+          onClick={() => {
+            setStatusMsg(null);
+            revokeLink.mutate(undefined, {
+              onSuccess: () => {
+                setLinked(false);
+                setDebitAuthorized(false);
+                setSessionToken(null);
+                toast("Bank account unlinked");
+              },
+              onError: onErr,
+            });
+          }}
+        >
+          Unlink bank
+        </Button>
+      </div>
+
+      {statusMsg && <p className="mt-3 rounded-lg bg-surface p-3 text-xs text-body">{statusMsg}</p>}
+    </details>
   );
 }

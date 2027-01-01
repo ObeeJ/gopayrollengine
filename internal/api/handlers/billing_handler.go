@@ -23,11 +23,13 @@ func NewBillingHandler(svc *services.BillingService) *BillingHandler {
 	return &BillingHandler{svc: svc}
 }
 
-// Pricing — GET /api/v1/billing/pricing. The published rate card.
+// Pricing — GET /api/v1/billing/pricing. The published rate card + mutual-benefit incentives.
 func (h *BillingHandler) Pricing(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"payroll_tiers":            h.svc.Tiers,
 		"advance_facilitation_bps": services.AdvanceFacilitationBps,
+		"early_funding_rebate_bps": services.EarlyFundingRebateBps,
+		"partner_commission_bps":   services.PartnerCommissionBps,
 		"transfer_fees":            "absorbed",
 		"worker_fees":              "none",
 		"billing_period":           "calendar month, Africa/Lagos",

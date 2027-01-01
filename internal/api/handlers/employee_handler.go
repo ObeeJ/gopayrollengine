@@ -325,3 +325,105 @@ func (h *EmployeeHandler) GetHardshipGrants(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"data": grants, "total": len(grants)})
 }
+
+// ImportEmployees — POST /api/v1/employees/import. Admin-only atomic CSV import:
+// validates every row upfront so a spreadsheet typo never half-imports a team,
+// then creates all employees + worker OTP logins + payroll consent + audit records
+// inside one RLS-scoped transaction.
+func (h *EmployeeHandler) ImportEmployees(c *gin.Context) {
+	var req struct {
+		CSV string `json:"csv" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondBindError(c, err)
+		return
+	}
+
+	orgID := middleware.OrgID(c)
+	currency, err := models.OrgCurrencyTx(models.DB, orgID)
+	if err != nil {
+		middleware.Logger.Error("employee csv import: org currency lookup failed", "org_id", orgID, "error", err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to import employees"})
+		return
+	}
+
+	parsed, rowErrs, parseErr := services.ParseEmployeeCSV(req.CSV, currency)
+	if parseErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": parseErr.Error()})
+		return
+	}
+	if len(rowErrs) > 0 {
+		c.JSON(http.StatusUnprocessableEntity, gin.H{
+			"error":      "some rows in your CSV need attention before importing",
+			"row_errors": rowErrs,
+		})
+		return
+	}
+
+	created := make([]models.Employee, 0, len(parsed))
+	expires := time.Now().AddDate(1, 0, 0)
+
+	if err := models.WithOrgScope(c.Request.Context(), orgID, func(tx *gorm.DB) error {
+		txRepo := h.repo.WithTx(tx)
+		for _, row := range parsed {
+			emp := models.Employee{
+				OrganizationID: orgID,
+				Name:           row.Name,
+				Email:          models.EncryptedString(row.Email),
+				AccountNumber:  models.EncryptedString(row.AccountNumber),
+				BankCode:       models.EncryptedString(row.BankCode),
+				WageType:       row.WageType,
+				Salary:         row.Salary,
+				HourlyRateKobo: row.HourlyRateKobo,
+			}
+			if err := txRepo.Create(&emp); err != nil {
+				return err
+			}
+			if row.Phone != "" {
+				if err := tx.Create(&models.User{EmployeeID: emp.ID, OrgID: orgID, Phone: row.Phone}).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Create(&models.ConsentRecord{
+				OrganizationID: orgID,
+				EmployeeID:     emp.ID,
+				ConsentType:    "payroll_processing",
+				Granted:        true,
+				IPAddress:      c.ClientIP(),
+				UserAgent:      c.Request.UserAgent(),
+				ConsentedAt:    time.Now(),
+				ExpiresAt:      &expires,
+			}).Error; err != nil {
+				return err
+			}
+			if err := models.AppendAuditTx(tx, orgID, "Employee", emp.ID, "created_via_csv",
+				"", emp.Name, c.ClientIP(), ""); err != nil {
+				return err
+			}
+			created = append(created, emp)
+		}
+		return nil
+	}); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+			c.JSON(http.StatusConflict, gin.H{"error": "one or more employees in the CSV already exist with the same email or phone"})
+			return
+		}
+		middleware.Logger.Error("employee csv import transaction failed", "org_id", orgID, "error", err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to import employees"})
+		return
+	}
+
+	if currency == money.NGN {
+		for i, emp := range created {
+			if err := workers.EnqueueBVNVerification(orgID, emp.ID, parsed[i].BVN); err != nil {
+				middleware.Logger.Warn("BVN enqueue failed on csv import", "employee_id", emp.ID, "error", err.Error())
+			}
+		}
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"imported": len(created),
+		"data":     created,
+	})
+}

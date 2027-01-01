@@ -34,7 +34,7 @@ func TestTerminate_DeactivatesEmployee(t *testing.T) {
 func TestTerminate_CancelsApprovedAdvance(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 	advance, _, err := ewaSvc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "term-approved", "127.0.0.1")
 	require.NoError(t, err)
 	require.Equal(t, models.AdvanceApproved, advance.Status)
@@ -62,7 +62,7 @@ func TestTerminate_CancelsApprovedAdvance(t *testing.T) {
 func TestTerminate_WritesOffDisbursedAdvance(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 	advance, _, err := ewaSvc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "term-disbursed", "127.0.0.1")
 	require.NoError(t, err)
 
@@ -119,7 +119,7 @@ func TestTerminate_SecondCallIsIdempotent(t *testing.T) {
 func TestTerminate_LeavesSettledAdvancesAlone(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 	advance, _, err := ewaSvc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "term-settled", "127.0.0.1")
 	require.NoError(t, err)
 	require.NoError(t, models.WithOrgScope(context.Background(), orgID, func(tx *gorm.DB) error {

@@ -22,7 +22,7 @@ func TestGetEligibility_HourlyEmployee_OnlyCountsApprovedEntries(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedHourlyWorker(t, money.FromNaira(1_000)) // ₦1,000/hr
 	teSvc := NewTimeEntryService()
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 
 	now := time.Now()
 
@@ -47,7 +47,7 @@ func TestGetEligibility_HourlyEmployee_RejectedEntriesDoNotCount(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedHourlyWorker(t, money.FromNaira(1_000))
 	teSvc := NewTimeEntryService()
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 	now := time.Now()
 
 	entry, err := teSvc.SubmitTimeEntry(context.Background(), orgID, employeeID, now, 480, models.ShiftRegular, "")
@@ -65,9 +65,9 @@ func TestGetEligibility_HourlyEmployee_RejectedEntriesDoNotCount(t *testing.T) {
 func TestGetEligibility_HourlyEmployee_NoRateIsBlocked(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedHourlyWorker(t, 0)
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 
-	el, err := ewaSvc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := ewaSvc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 	assert.True(t, el.Blocked)
 	assert.Equal(t, DeclineNoSalaryOnFile, el.BlockedReason)
@@ -79,7 +79,7 @@ func TestGetEligibility_HourlyEmployee_PriorPeriodEntriesExcluded(t *testing.T) 
 	skipIfNoDB(t)
 	orgID, employeeID := seedHourlyWorker(t, money.FromNaira(1_000))
 	teSvc := NewTimeEntryService()
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 
 	now := time.Now()
 	lastMonth := now.AddDate(0, -1, 0)

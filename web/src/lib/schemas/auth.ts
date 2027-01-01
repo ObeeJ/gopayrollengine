@@ -24,13 +24,15 @@ export type LoginResponse = {
 // BYTES (bcrypt's limit — emoji and accents take more than one byte).
 const byteLength = (s: string) => new TextEncoder().encode(s).length;
 
+export const newPassword = z
+  .string()
+  .min(12, "Use at least 12 characters")
+  .refine((v) => byteLength(v) <= 72, "That password is too long (72 bytes at most)");
+
 export const setPasswordSchema = z
   .object({
     current: z.string().min(1, "Enter the temporary password you were given"),
-    next: z
-      .string()
-      .min(12, "Use at least 12 characters")
-      .refine((v) => byteLength(v) <= 72, "That password is too long (72 bytes at most)"),
+    next: newPassword,
     confirm: z.string().min(1, "Type the new password again"),
   })
   .refine((v) => v.next === v.confirm, {

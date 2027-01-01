@@ -95,7 +95,7 @@ func TestRecordEmployerFunding_IdempotentOnProviderReference(t *testing.T) {
 func TestFundingExposure_NetsAdvancesAgainstDeposits(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	// A small draw, well within what even one elapsed working day accrues on
 	// a ₦300,000 salary — see the comment on el.MinimumDraw usage elsewhere in
@@ -124,7 +124,7 @@ func TestFundingExposure_NetsAdvancesAgainstDeposits(t *testing.T) {
 func TestRequestAdvance_FundingCoverageOffByDefault(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, _, err := svc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(1_000), "off-1", "127.0.0.1")
 	require.NoError(t, err)
@@ -135,7 +135,7 @@ func TestRequestAdvance_BlockedWhenPoolUnfunded(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
 	enableFundingCoverage(t, orgID)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	advance, el, err := svc.RequestAdvance(context.Background(), orgID, employeeID, money.FromNaira(10_000), "unfunded-1", "127.0.0.1")
 	require.ErrorIs(t, err, ErrAdvanceDeclined)
@@ -147,7 +147,7 @@ func TestRequestAdvance_AllowedUpToFundedAmount(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
 	enableFundingCoverage(t, orgID)
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	require.NoError(t, models.WithOrgScope(context.Background(), orgID, func(tx *gorm.DB) error {
 		return models.RecordEmployerFunding(tx, orgID, ngnMoney(3_000), "funding-ref-cover")

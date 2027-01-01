@@ -80,7 +80,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className={`pop relative max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ${wide ? "max-w-[560px]" : "max-w-[440px]"}`}
+        className={`modal-in relative max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ${wide ? "max-w-[560px]" : "max-w-[440px]"}`}
       >
         {dismissible && (
           <button
@@ -116,7 +116,7 @@ export function ModalIcon({ tone }: { tone: "success" | "warning" | "danger" }) 
   } as const;
   const glyph = { success: "✓", warning: "!", danger: "!" }[tone];
   return (
-    <span aria-hidden="true" className={`flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold ${map[tone]}`}>
+    <span aria-hidden="true" className={`tick flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold ${map[tone]}`}>
       {glyph}
     </span>
   );

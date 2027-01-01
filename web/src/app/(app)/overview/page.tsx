@@ -5,8 +5,6 @@ export const metadata: Metadata = { title: "Overview · Haytcharr" };
 
 // These pages sit behind sign-in and render on the client once we know who the
 // person is, so there is no static shell to validate for instant navigation.
-export const instant = false;
-
 export default function OverviewPage() {
   return <Overview />;
 }

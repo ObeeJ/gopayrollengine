@@ -309,16 +309,16 @@ func TestEmployerIdentity_TenantIsolationUnderProductionRole(t *testing.T) {
 func TestEmployerIdentity_OnboardingFailureLeavesNoOrphanOrg(t *testing.T) {
 	skipIfNoDB(t)
 	_, email, _ := onboard(t)
-	var before int64
-	require.NoError(t, models.DB.Model(&models.Organization{}).Count(&before).Error)
+	// Looked up by name: other packages' tests add orgs to this database too.
+	name := "Dup Ltd " + uuid.NewString()
 
 	_, _, _, err := services.NewEmployerUserService().CreateOrganization(
-		context.Background(), "Dup Ltd", money.NGN, email) // email already taken
+		context.Background(), name, money.NGN, email) // email already taken
 	assert.ErrorIs(t, err, services.ErrEmployerUserExists)
 
-	var after int64
-	require.NoError(t, models.DB.Model(&models.Organization{}).Count(&after).Error)
-	assert.Equal(t, before, after, "a failed onboarding must not leave an org nobody can log in to")
+	var left int64
+	require.NoError(t, models.DB.Model(&models.Organization{}).Where("name = ?", name).Count(&left).Error)
+	assert.Zero(t, left, "a failed onboarding must not leave an org nobody can log in to")
 }
 
 func TestEmployerIdentity_LegacyOrgLoginStillWorksButHasNoPersonalPassword(t *testing.T) {

@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/.wrangler/
 
 # production
 /build
@@ -44,3 +45,7 @@ next-env.d.ts
 # test artefacts
 /coverage
 /.next-e2e
+
+# throwaway builds for screenshots / e2e
+/.next-shot/
+/.next-e2e/

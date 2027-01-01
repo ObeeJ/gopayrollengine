@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"sync"
 	"testing"
-	"time"
 
 	"go-payroll-engine/internal/models"
 	"go-payroll-engine/pkg/money"
@@ -24,9 +23,9 @@ import (
 func TestRequestAdvance_ConcurrentRequestsCannotOverdraw(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 	if el.Blocked || el.Available < el.MinimumDraw {
 		t.Skipf("nothing drawable at this point in the period (available=%s)", el.Available)

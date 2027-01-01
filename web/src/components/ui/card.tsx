@@ -8,8 +8,8 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-line/70 bg-white p-6 shadow-sm ${className}`}>
-      {title && <h2 className="mb-4 text-lg font-bold text-dark">{title}</h2>}
+    <section className={`card-surface rounded-xl border border-line min-w-0 bg-white p-5 sm:p-6 ${className}`}>
+      {title && <h2 className="mb-4 text-lg font-semibold tracking-tight text-dark">{title}</h2>}
       {children}
     </section>
   );

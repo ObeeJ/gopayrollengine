@@ -33,8 +33,11 @@ type EmployerUser struct {
 	MustChangePassword bool       `json:"must_change_password"`
 	LastLoginAt        *time.Time `json:"last_login_at,omitempty"`
 	PasswordChangedAt  *time.Time `json:"password_changed_at,omitempty"`
-	CreatedAt          time.Time  `json:"created_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
+	// EmailConfirmedAt is nil only for a self sign-up that has not yet proved
+	// it reads this inbox. Such a row does not reserve the email.
+	EmailConfirmedAt *time.Time `json:"email_confirmed_at,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
 }
 
 func (EmployerUser) TableName() string { return "employer_users" }

@@ -2,11 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Clock } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AUTH_TITLE, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { PasswordField, TextField } from "@/components/ui/field";
+import { Words } from "@/components/ui/motion";
 import { useSignIn } from "@/hooks/use-sign-in";
 import { ApiError } from "@/lib/api";
 import { safeNext } from "@/lib/safe-next";
@@ -48,21 +50,15 @@ export function SignInForm() {
   );
 
   return (
-    <AuthShell
-      heroTitle="Pay your staff on time, and know exactly who has been paid."
-      heroBody="Every salary ends in a clear state: paid, failed with a reason, or flagged for a person to check."
-    >
+    <AuthShell scene="business" who="business">
       {sessionEnded && (
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber">
           <Clock size={20} aria-hidden="true" />
         </div>
       )}
-      <p className="text-base font-light text-body">Welcome back</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">
-        {sessionEnded ? "Your session has ended" : "Sign in"}
-      </h1>
+      <Words as="h1" className={AUTH_TITLE} text={sessionEnded ? "Your session has ended" : "Welcome back"} />
       <p className="mt-3 text-base font-light leading-relaxed text-body">
-        {sessionEnded ? "Please enter your details." : "Use the email your company admin set up for you."}
+        {sessionEnded ? "Sign in again to carry on." : "Sign in to pay your people."}
       </p>
 
       {sessionEnded && kept && (
@@ -100,8 +96,10 @@ export function SignInForm() {
       </form>
 
       <p className="mt-8 text-base text-body">
-        Forgot your password? Ask your company admin to reset it. Self-service reset is coming
-        later.
+        New here? <Link href="/sign-up" className="font-semibold text-brand-dark underline">Set up my business</Link>
+      </p>
+      <p className="mt-3 text-base text-body">
+        Forgot your password? Ask the person who added you to reset it.
       </p>
     </AuthShell>
   );

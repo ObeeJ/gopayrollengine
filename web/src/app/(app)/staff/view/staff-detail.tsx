@@ -3,10 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { StaffForm } from "@/components/staff/staff-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { FieldError, MoneyField, SelectField, TextField } from "@/components/ui/
 import { Modal, ModalIcon } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { useConsents, useEmployees, useIssueGrant, useRecordConsent, useTerminateEmployee } from "@/hooks/queries";
+import { useConsents, useEmployees, useHardshipGrants, useIssueGrant, useRecordConsent, useTerminateEmployee } from "@/hooks/queries";
 import { ApiError } from "@/lib/api";
 import { formatNaira, parseNairaToKobo } from "@/lib/money";
 import { type GrantValues, TERMINATE_REASONS, type TerminateValues, grantSchema, terminateSchema } from "@/lib/schemas/staff";
@@ -30,7 +30,8 @@ const CONSENTS = [
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong on our side. Please try again.");
 
-export function StaffDetail({ id }: { id: string }) {
+export function StaffDetail() {
+  const id = useSearchParams().get("id");
   const { data, isPending, isError, refetch } = useEmployees(1, 100);
   const [tab, setTab] = useState<Tab>("details");
   const employee = data?.data.find((e) => e.id === id);
@@ -47,13 +48,13 @@ export function StaffDetail({ id }: { id: string }) {
     return (
       <div>
         <PageHeader title="Staff member not found" subtitle="They may have been removed, or the link is wrong." />
-        <Link href="/staff" className="mt-4 inline-flex items-center gap-2 font-semibold text-brand hover:underline"><ArrowLeft size={16} /> Back to staff</Link>
+        <Link href="/staff" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-brand hover:underline"><ArrowLeft size={16} /> Back to staff</Link>
       </div>
     );
 
   return (
     <div className="max-w-3xl">
-      <Link href="/staff" className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Staff</Link>
+      <Link href="/staff" className="mb-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Staff</Link>
       <PageHeader title={employee.name} actions={<Badge tone={employee.is_active ? "success" : "neutral"}>{employee.is_active ? "Active" : "Terminated"}</Badge>} />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Staff sections" value={tab} onChange={setTab} tabs={[{ id: "details", label: "Details" }, { id: "grant", label: "Hardship grant & Consent" }]} />
@@ -71,7 +72,7 @@ export function StaffDetail({ id }: { id: string }) {
 
 function GrantAndConsent({ id, name, active }: { id: string; name: string; active: boolean }) {
   const first = name.split(" ")[0];
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const router = useRouter();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState<string | null>(null);
@@ -84,6 +85,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
   const [terminated, setTerminated] = useState(false);
 
   const grant = useIssueGrant(id);
+  const grantsHistory = useHardshipGrants(id);
   const consents = useConsents(id);
   const record = useRecordConsent(id);
   const terminate = useTerminateEmployee(id);
@@ -93,17 +95,20 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
   const consentType = useForm<{ type: string }>({ defaultValues: { type: CONSENTS[0].type } });
 
   const startReview = (v: GrantValues) => {
-    if (!isAdmin) return setDenied("issue a hardship grant");
+    if (!canEdit) return setDenied("issue a hardship grant");
     setGrantKey(crypto.randomUUID());
     setReview(v);
   };
 
-  const recorded = (type: string) => consents.data?.filter((c) => c.consent_type === type && c.granted).at(-1);
+  const recorded = (type: string) => {
+    const last = consents.data?.filter((c) => c.consent_type === type).at(-1);
+    return last?.granted ? last : undefined;
+  };
 
   return (
     <>
       <Card title="Hardship Grant">
-        <p className="-mt-2 mb-4 text-sm text-body">A one-off payment to {first}, sent to their bank. It is not deducted from their pay.</p>
+        <p className="-mt-2 mb-4 text-sm text-body">Emergency gift to {first}, sent straight to their bank. It is NOT a loan and is never subtracted from their salary.</p>
         <form
           noValidate
           className="space-y-4"
@@ -115,9 +120,35 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
             <Button type="submit" block={false} size="sm" disabled={!active}>Review and send</Button>
           </div>
         </form>
+
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Past hardship grants</p>
+          {grantsHistory.isPending ? (
+            <Skeleton className="mt-2 h-12 w-full" />
+          ) : (grantsHistory.data?.data.length ?? 0) === 0 ? (
+            <p className="mt-2 text-sm text-body">No emergency grants have been sent to {first} yet.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line/60 text-sm">
+              {grantsHistory.data!.data.map((g) => (
+                <li key={g.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <p className="font-semibold tabular-nums text-ink">{formatNaira(g.amount_kobo)}</p>
+                    <p className="text-xs text-body">
+                      {g.reason} · {new Date(g.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </p>
+                  </div>
+                  <Badge tone={g.status === "disbursed" ? "success" : g.status === "failed" ? "danger" : "warning"}>
+                    {g.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
 
       <Card title="Consent records">
+        <p className="-mt-2 mb-4 text-sm text-body">Proof that {first} agreed to receive salaries and early pay — keeps your business protected under Nigerian law.</p>
         {consents.isPending ? (
           <Skeleton className="h-16 w-full" />
         ) : (
@@ -125,18 +156,37 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
             {CONSENTS.map((c) => {
               const r = recorded(c.type);
               return (
-                <li key={c.type}>
-                  <p className="text-sm font-semibold text-ink">{c.label}</p>
-                  <div className="mt-1">
-                    {r ? <Badge tone="success">Recorded {new Date(r.consented_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge> : <Badge>Not recorded</Badge>}
+                <li key={c.type} className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">{c.label}</p>
+                    <div className="mt-1">
+                      {r ? <Badge tone="success">Recorded {new Date(r.consented_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge> : <Badge>Not recorded</Badge>}
+                    </div>
                   </div>
+                  {r && (
+                    <Button
+                      size="sm"
+                      block={false}
+                      variant="ghost"
+                      onClick={() =>
+                        canEdit
+                          ? record.mutate(
+                              { consent_type: c.type, granted: false },
+                              { onSuccess: () => toast("Consent withdrawn"), onError: (e) => toast(msg(e), "error") },
+                            )
+                          : setDenied("withdraw a consent")
+                      }
+                    >
+                      Withdraw
+                    </Button>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
         <div className="mt-4 flex justify-end border-t border-line pt-4">
-          <Button block={false} size="sm" onClick={() => (isAdmin ? setConsentOpen(true) : setDenied("record a consent"))}>Record a consent</Button>
+          <Button block={false} size="sm" onClick={() => (canEdit ? setConsentOpen(true) : setDenied("record a consent"))}>Record a consent</Button>
         </div>
       </Card>
 
@@ -144,7 +194,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
         <h2 className="text-xl font-bold text-dark">Terminate employment</h2>
         <p className="mt-2 text-body">Stops {first}&apos;s sign-in and removes them from future payrolls. This cannot be undone in this release.</p>
         <div className="mt-4 sm:max-w-xs">
-          <Button variant="danger-outline" disabled={!active} onClick={() => (isAdmin ? setTerminateOpen(true) : setDenied("terminate employment"))}>Terminate</Button>
+          <Button variant="danger-outline" disabled={!active} onClick={() => (canEdit ? setTerminateOpen(true) : setDenied("terminate employment"))}>Terminate</Button>
         </div>
       </section>
 

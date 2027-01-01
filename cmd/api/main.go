@@ -128,6 +128,16 @@ func main() {
 		fmt.Printf("created organization %s (%q)\n", org.ID, org.Name)
 		fmt.Printf("first admin: %q (%s)\n", user.Email, user.ID)
 		fmt.Printf("temporary password (shown once): %s\n", temp)
+	case "review-business":
+		// Approve or refuse a business that signed up by itself.
+		//   (nothing)                       list everyone waiting
+		//   ORG_ID                          show what they sent
+		//   ORG_ID DECISION REVIEWER NOTE   DECISION is approve or reject;
+		//                                   the business sees NOTE on a reject
+		if err := reviewBusiness(context.Background(), os.Getenv("ORG_ID"), os.Getenv("DECISION"),
+			os.Getenv("REVIEWER"), os.Getenv("NOTE")); err != nil {
+			log.Fatal("review-business: ", err)
+		}
 	case "collect-d2c-debits":
 		// Deliberately not in config/scheduler-crontab yet — see its own
 		// comment on why — until a real banklink debit provider exists.
@@ -164,6 +174,56 @@ func main() {
 	default:
 		startAPI(cfg.Port)
 	}
+}
+
+// reviewBusiness is operator output, not application logs: it prints personal
+// details to the operator's own terminal. Everything a stranger typed is
+// printed with %q so it cannot control that terminal.
+func reviewBusiness(ctx context.Context, orgID, decision, reviewer, note string) error {
+	svc := services.NewBusinessVerificationService()
+	if orgID == "" {
+		orgs, err := svc.Pending(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%d waiting for review\n", len(orgs))
+		for _, o := range orgs {
+			fmt.Printf("%s  %q\n", o.ID, o.Name)
+		}
+		return nil
+	}
+	if decision != "" {
+		status, err := svc.Review(ctx, orgID, decision, reviewer, note)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s is now %s\n", orgID, status)
+		return nil
+	}
+	org, v, err := svc.Get(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s  %q  status: %s\n", org.ID, org.Name, org.VerificationStatus)
+	people, err := services.NewEmployerUserService().List(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	for _, p := range people {
+		state := "NOT confirmed"
+		if p.EmailConfirmedAt != nil {
+			state = "confirmed"
+		}
+		fmt.Printf("login: %q (%s, email %s)\n", p.Email, p.Role, state)
+	}
+	if v == nil {
+		fmt.Println("no details sent yet")
+		return nil
+	}
+	fmt.Printf("registered name: %q\ntype: %s\nnumber: %q\naddress: %q\nowner: %q\nphone: %q\nsent: %s\nlast note: %q\n",
+		v.LegalName, v.RegistrationType, v.RegistrationNumber, v.Address.String(), v.OwnerName.String(),
+		v.OwnerPhone.String(), v.SubmittedAt.Format(time.RFC3339), v.ReviewNote)
+	return nil
 }
 
 func startAPI(port string) {

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AUTH_TITLE, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { FieldError, TextField } from "@/components/ui/field";
+import { Words } from "@/components/ui/motion";
 import { useRequestOtp, useWorkerLogin } from "@/hooks/worker";
 import { ApiError } from "@/lib/api";
 import { normalizeNgPhone } from "@/lib/format";
@@ -25,10 +27,9 @@ export function WorkerSignIn() {
     setError(e instanceof ApiError ? (e.status === 429 ? "Too many tries. Wait a little, then try again." : e.status === 401 ? "That code is not right, or it has expired." : e.message) : fallback);
 
   return (
-    <AuthShell heroTitle="Your pay, on your terms." heroBody="See what you have earned, take an advance when you need one, and read your payslips. You are never charged a fee.">
-      <p className="text-base font-light text-body">Haytcharr for staff</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">Staff sign in</h1>
-      <p className="mt-3 text-base font-light leading-relaxed text-body">{sent ? "Enter the code we sent to your phone." : "Use the phone number your employer has on file."}</p>
+    <AuthShell scene="worker" who="worker">
+      <Words key={String(sent)} as="h1" className={AUTH_TITLE} text={sent ? "Check your phone" : "See your pay"} />
+      <p className="mt-3 text-base font-light leading-relaxed text-body">{sent ? "If your number is registered, a code is on its way by text." : "Use the phone number your employer has for you. No password needed."}</p>
       <form
         noValidate
         className="mt-8 space-y-6"
@@ -60,6 +61,12 @@ export function WorkerSignIn() {
         {sent && <Button variant="ghost" onClick={() => { setSent(false); setCode(""); setError(null); }}>Use a different number</Button>}
       </form>
       <p className="mt-8 text-sm text-body">For your safety we never say whether a number is registered.</p>
+      <p className="mt-3 text-sm text-body">
+        Is your boss not on Haytcharr yet?{" "}
+        <Link href="/worker/join" className="font-semibold text-brand hover:underline">
+          Join by yourself
+        </Link>
+      </p>
     </AuthShell>
   );
 }

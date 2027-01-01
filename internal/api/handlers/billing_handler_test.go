@@ -27,7 +27,7 @@ func TestBillingPricingPublishesTheRateCard(t *testing.T) {
 		t.Fatalf("status %d", w.Code)
 	}
 	body := w.Body.String()
-	for _, want := range []string{`"rate_bps":350`, `"rate_bps":300`, `"rate_bps":250`, `"transfer_fees":"absorbed"`, `"worker_fees":"none"`} {
+	for _, want := range []string{`"rate_bps":120`, `"rate_bps":95`, `"rate_bps":75`, `"early_funding_rebate_bps":2500`, `"partner_commission_bps":1500`, `"transfer_fees":"absorbed"`, `"worker_fees":"none"`} {
 		if !contains(body, want) {
 			t.Errorf("rate card missing %s in %s", want, body)
 		}

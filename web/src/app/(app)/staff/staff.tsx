@@ -1,10 +1,12 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { DataTable } from "@/components/ui/data-table";
+import { Plus, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { ImportCsvModal } from "@/components/staff/import-csv-modal";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -22,13 +24,14 @@ export const payLabel = (e: Employee) =>
 
 export function Staff() {
   const router = useRouter();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const { data, isPending, isError, refetch } = useEmployees(1, 100);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState("");
   const [page, setPage] = useState(1);
   const [per, setPer] = useState(10);
   const [denied, setDenied] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const rows = useMemo(() => {
     const all = data?.data ?? [];
@@ -49,10 +52,16 @@ export function Staff() {
       <PageHeader
         eyebrow="Your team"
         title="Staff"
+        subtitle="Add your workers one by one, or upload your Excel list in seconds."
         actions={
-          <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>
-            <Plus size={16} aria-hidden="true" /> Add Staff
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" block={false} size="sm" onClick={() => (canEdit ? setImportOpen(true) : setDenied(true))}>
+              <Upload size={15} aria-hidden="true" /> Upload CSV
+            </Button>
+            <Button block={false} size="sm" onClick={() => (canEdit ? router.push("/staff/new") : setDenied(true))}>
+              <Plus size={16} aria-hidden="true" /> Add Staff
+            </Button>
+          </div>
         }
       />
 
@@ -105,49 +114,23 @@ export function Staff() {
           <EmptyState
             title={data?.data.length ? "No one matches that search" : "No staff yet"}
             body={data?.data.length ? "Try a different name or clear the filter." : "Add your first staff member to start running payroll."}
-            action={!data?.data.length && <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>Add Staff</Button>}
+            action={!data?.data.length && <Button block={false} size="sm" onClick={() => (canEdit ? router.push("/staff/new") : setDenied(true))}>Add Staff</Button>}
           />
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line/70 bg-brand-soft/50 text-xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-6 py-3 font-semibold">Name</th>
-                    <th className="px-4 py-3 font-semibold">Email</th>
-                    <th className="px-4 py-3 font-semibold">Bank account</th>
-                    <th className="px-4 py-3 font-semibold">Pay</th>
-                    <th className="px-6 py-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line/60">
-                  {shown.map((e) => (
-                    <tr key={e.id} className="hover:bg-brand-soft/40">
-                      <td className="px-6 py-4 font-semibold text-ink">
-                        <Link href={`/staff/${e.id}`} className="hover:underline">{e.name}</Link>
-                      </td>
-                      <td className="px-4 py-4 text-body">{e.email}</td>
-                      <td className="px-4 py-4 text-body">{bankName(e.bank_code)} · {e.account_number}</td>
-                      <td className="px-4 py-4 text-body">{payLabel(e)}</td>
-                      <td className="px-6 py-4"><Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <ul className="divide-y divide-line/60 md:hidden">
-              {shown.map((e) => (
-                <li key={e.id}>
-                  <Link href={`/staff/${e.id}`} className="block px-5 py-4 hover:bg-brand-soft/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-ink">{e.name}</span>
-                      <Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-body">{payLabel(e)} · {bankName(e.bank_code)} {e.account_number}</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <DataTable
+              label="Staff"
+              rows={shown}
+              keyOf={(e) => e.id}
+              columns={[
+                // the link covers the whole row, so a tap anywhere opens the person
+                { head: "Name", phone: "title", cell: (e) => <Link href={`/staff/view?id=${encodeURIComponent(e.id)}`} className="font-semibold after:absolute after:inset-0 hover:underline">{e.name}</Link> },
+                { head: "Email", phone: "hide", cell: (e) => <span className="text-body">{e.email}</span> },
+                { head: "Pay", cell: (e) => <span className="font-semibold tabular-nums text-dark">{payLabel(e)}</span> },
+                { head: "Bank account", cell: (e) => <span className="text-body">{bankName(e.bank_code)} · {e.account_number}</span> },
+                { head: "Status", phone: "corner", cell: (e) => <Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge> },
+              ]}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/70 px-4 py-3 text-sm text-body">
               <Button variant="secondary" size="sm" block={false} disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</Button>
@@ -155,7 +138,7 @@ export function Staff() {
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2">
                   <span className="sr-only">Rows per page</span>
-                  <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }} className="h-9 cursor-pointer rounded-lg border border-line bg-white px-2">
+                  <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }} className="h-11 lg:h-9 cursor-pointer rounded-lg border border-line bg-white px-2">
                     {PER_PAGE.map((n) => <option key={n} value={n}>{n} per page</option>)}
                   </select>
                 </label>
@@ -169,6 +152,7 @@ export function Staff() {
       {data && data.total > data.data.length && (
         <p className="mt-3 text-sm text-muted">Showing the first {data.data.length} of {data.total} staff. Search covers these.</p>
       )}
+      <ImportCsvModal open={importOpen} onClose={() => setImportOpen(false)} />
       <NoPermissionModal open={denied} onClose={() => setDenied(false)} action="add staff" />
     </div>
   );

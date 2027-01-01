@@ -19,7 +19,7 @@ import (
 func TestSetSavingsPreference_FixedPercentPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	pref, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsFixedPercent, Amount: 10,
@@ -38,7 +38,7 @@ func TestSetSavingsPreference_FixedPercentPersists(t *testing.T) {
 func TestSetSavingsPreference_DefaultsToDisabled(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	pref, err := svc.GetSavingsPreference(context.Background(), orgID, employeeID)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestSetSavingsPreference_DefaultsToDisabled(t *testing.T) {
 func TestSetSavingsPreference_RejectsPercentAboveCap(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsFixedPercent, Amount: 95,
@@ -60,7 +60,7 @@ func TestSetSavingsPreference_RejectsPercentAboveCap(t *testing.T) {
 func TestSetSavingsPreference_RejectsZeroRoundUpUnit(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsRoundUp, Amount: 0,
@@ -71,7 +71,7 @@ func TestSetSavingsPreference_RejectsZeroRoundUpUnit(t *testing.T) {
 func TestDivertSavingsForPayrollItem_FixedPercent(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsFixedPercent, Amount: 10,
 	})
@@ -93,7 +93,7 @@ func TestDivertSavingsForPayrollItem_FixedPercent(t *testing.T) {
 func TestDivertSavingsForPayrollItem_RoundUp(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsRoundUp, Amount: int64(money.FromNaira(1_000)),
 	})
@@ -113,7 +113,7 @@ func TestDivertSavingsForPayrollItem_RoundUp(t *testing.T) {
 func TestDivertSavingsForPayrollItem_RoundUpOnExactMultipleSavesNothing(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsRoundUp, Amount: int64(money.FromNaira(1_000)),
 	})
@@ -134,7 +134,7 @@ func TestDivertSavingsForPayrollItem_RoundUpOnExactMultipleSavesNothing(t *testi
 func TestDivertSavingsForPayrollItem_RoundUpNeverExceedsNetPay(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 	_, err := svc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsRoundUp, Amount: int64(money.FromNaira(50_000)),
 	})
@@ -153,7 +153,7 @@ func TestDivertSavingsForPayrollItem_RoundUpNeverExceedsNetPay(t *testing.T) {
 func TestDivertSavingsForPayrollItem_DisabledDivertsNothing(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	var diverted money.Kobo
 	require.NoError(t, models.WithOrgScope(context.Background(), orgID, func(tx *gorm.DB) error {
@@ -170,7 +170,7 @@ func TestDivertSavingsForPayrollItem_DisabledDivertsNothing(t *testing.T) {
 func TestCreatePayroll_DivertsSavingsFromNetPay(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	ewaSvc := NewEWAService()
+	ewaSvc := newTestEWA()
 	_, err := ewaSvc.SetSavingsPreference(context.Background(), orgID, employeeID, SavingsPreferenceUpdate{
 		Enabled: true, Mode: models.SavingsFixedPercent, Amount: 20,
 	})

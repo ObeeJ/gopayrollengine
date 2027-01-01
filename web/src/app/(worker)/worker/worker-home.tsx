@@ -1,5 +1,6 @@
 "use client";
 
+import { Money } from "@/components/ui/money";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -7,7 +8,6 @@ import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
-import { CountUp } from "@/components/ui/motion";
 import { FieldError, MoneyField, SelectField, Switch, TextField } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
@@ -57,7 +57,7 @@ export function WorkerHome() {
   );
 }
 
-const money = (n: number) => <CountUp value={n / 100} format={(x) => formatNaira(x * 100)} />;
+const money = (n: number) => <Money count kobo={n} />;
 const wellbeingOf = (b: unknown): Wellbeing | undefined => (b && typeof b === "object" ? ((b as { wellbeing?: Wellbeing }).wellbeing) : undefined);
 
 function Pay() {
@@ -168,7 +168,7 @@ function Payslips() {
             </div>
             <Badge tone={p.state === "paid" ? "success" : "neutral"}>{p.state}</Badge>
           </div>
-          <p className="mt-3 text-3xl font-bold text-ink">{formatNaira(p.net)}</p>
+          <p className="figure mt-3 text-3xl font-bold text-dark"><Money kobo={p.net} /></p>
           {p.breakdown_available && (
             <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
               {p.gross != null && <Line k="Gross pay" v={formatNaira(p.gross)} />}
@@ -270,7 +270,7 @@ function Plan() {
           </p>
           <ul className="divide-y divide-line/60 text-sm">
             {timing.data.bills.map((entry) => (
-              <li key={entry.bill.id} className="flex items-center justify-between gap-3 py-2.5">
+              <li key={entry.bill.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
                 <div>
                   <span className="font-semibold text-ink">{entry.bill.name}</span>{" "}
                   <span className="text-body">· {formatNaira(entry.bill.amount_kobo)}</span>
@@ -381,9 +381,10 @@ function DirectBankLinkCard() {
   };
 
   return (
-    <Card title="Direct bank link (for independent workers)">
-      <p className="-mt-2 mb-4 text-sm text-body">
-        If you signed up without an employer, connect your salary bank account here or turn off permission any time.
+    <details className="card-surface rounded-xl border border-line bg-white p-6">
+      <summary className="cursor-pointer text-base font-semibold text-dark">Advanced: connect your bank directly (only if your boss is not on haytcharr)</summary>
+      <p className="mb-4 mt-3 text-sm text-body">
+        If you signed up without an employer, connect your salary bank account here, or turn off permission any time.
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -498,6 +499,6 @@ function DirectBankLinkCard() {
       </div>
 
       {statusMsg && <p className="mt-3 rounded-lg bg-surface p-3 text-xs text-body">{statusMsg}</p>}
-    </Card>
+    </details>
   );
 }

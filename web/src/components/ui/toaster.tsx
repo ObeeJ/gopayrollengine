@@ -14,7 +14,7 @@ export function Toaster() {
           className="pointer-events-auto flex animate-slide-in items-start gap-2 rounded-xl border border-line bg-white p-4 text-sm text-ink shadow-lg"
         >
           {t.tone === "success" ? (
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <CheckCircle2 size={18} className="tick mt-0.5 shrink-0 text-brand" aria-hidden="true" />
           ) : (
             <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
           )}

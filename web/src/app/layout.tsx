@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -16,9 +16,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "haytcharr — Payroll & Earned Wage Access for Nigerian teams",
-  description: "Pay your staff on time, and know exactly who has been paid.",
+  title: "haytcharr: No worker pays to get paid",
+  description: "Pay all your staff in one click. Workers can collect pay they have already earned before payday, for ₦0.",
 };
+
+// "cover" lets the phone's bottom bar sit clear of the home-swipe line (see safe-area in app-shell).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

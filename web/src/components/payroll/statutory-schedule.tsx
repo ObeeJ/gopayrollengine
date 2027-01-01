@@ -1,5 +1,8 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
+import { Money } from "@/components/ui/money";
+import { Stat } from "@/components/ui/stat";
 import { Download, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
 import { Switch } from "@/components/ui/field";
 import { useStatutorySchedule } from "@/hooks/queries";
-import { formatNaira } from "@/lib/money";
 
 export function StatutoryScheduleCard() {
   const [includeNhf, setIncludeNhf] = useState(false);
@@ -76,55 +78,27 @@ export function StatutoryScheduleCard() {
         <p className="py-4 text-sm text-body">Add active staff to generate your automatic PAYE and Pension schedule.</p>
       ) : data ? (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-line bg-surface p-3.5">
-              <p className="text-xs font-medium text-muted">Monthly PAYE due</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-dark">{formatNaira(data.total_monthly_paye_kobo)}</p>
-              <p className="mt-0.5 text-xs text-body">{data.tax_exempt_employees} of {data.active_employees} staff tax-exempt</p>
-            </div>
-            <div className="rounded-lg border border-line bg-surface p-3.5">
-              <p className="text-xs font-medium text-muted">Employee Pension (8%)</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-dark">{formatNaira(data.total_employee_pension_kobo)}</p>
-            </div>
-            <div className="rounded-lg border border-line bg-surface p-3.5">
-              <p className="text-xs font-medium text-muted">Employer Pension (10%)</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-dark">{formatNaira(data.total_employer_pension_kobo)}</p>
-            </div>
-            <div className="rounded-lg border border-brand-line bg-brand-soft/50 p-3.5">
-              <p className="text-xs font-medium text-brand-dark">Total tax &amp; pension due</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-dark">{formatNaira(data.total_employer_remittance_kobo)}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-brand-dark">
-                <ShieldCheck size={12} aria-hidden="true" /> Safe 1/3 early-pay limit checked
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            <Stat small strong label="Total tax & pension due" value={<Money count kobo={data.total_employer_remittance_kobo} />} note={<span className="flex items-center gap-1"><ShieldCheck size={14} aria-hidden="true" /> Safe 1/3 early-pay limit checked</span>} />
+            <Stat small label="Monthly PAYE due" value={<Money count kobo={data.total_monthly_paye_kobo} />} note={`${data.tax_exempt_employees} of ${data.active_employees} staff tax-exempt`} />
+            <Stat small label="Employee Pension (8%)" value={<Money count kobo={data.total_employee_pension_kobo} />} />
+            <Stat small label="Employer Pension (10%)" value={<Money count kobo={data.total_employer_pension_kobo} />} />
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-line">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-line bg-surface uppercase tracking-wide text-muted">
-                <tr>
-                  <th className="px-3 py-2.5 font-semibold">Staff</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Gross</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">PAYE Tax</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Pension (8%)</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Safe 1/3 Early-Pay Limit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/60">
-                {data.lines.slice(0, 12).map((l) => (
-                  <tr key={l.employee_id}>
-                    <td className="px-3 py-2.5 font-semibold text-ink">
-                      {l.employee_name}{" "}
-                      {l.tax_exempt_under_800k && <Badge tone="success">₦0 Tax</Badge>}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-body">{formatNaira(l.monthly_gross_kobo)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink">{formatNaira(l.monthly_paye_kobo)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-body">{formatNaira(l.employee_pension_kobo)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-brand-dark">{formatNaira(l.labour_act_safe_ewa_cap_kobo)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="-mx-5 sm:-mx-6">
+            <DataTable
+              label="Tax and pension for each worker"
+              rows={data.lines.slice(0, 12)}
+              keyOf={(l) => l.employee_id}
+              columns={[
+                { head: "Staff", phone: "title", cell: (l) => <span className="font-semibold">{l.employee_name}</span> },
+                { head: "", phone: "corner", cell: (l) => l.tax_exempt_under_800k && <Badge tone="success">₦0 Tax</Badge> },
+                { head: "Gross", right: true, cell: (l) => <span className="font-semibold"><Money kobo={l.monthly_gross_kobo} /></span> },
+                { head: "PAYE Tax", right: true, cell: (l) => <Money kobo={l.monthly_paye_kobo} /> },
+                { head: "Pension (8%)", right: true, cell: (l) => <Money kobo={l.employee_pension_kobo} /> },
+                { head: "Safe early pay", right: true, cell: (l) => <span className="font-semibold text-brand-dark"><Money kobo={l.labour_act_safe_ewa_cap_kobo} /></span> },
+              ]}
+            />
           </div>
         </div>
       ) : null}

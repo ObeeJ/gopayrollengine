@@ -12,16 +12,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Logo } from "@/components/ui/logo";
+import { HomeLogo } from "@/components/ui/logo";
 import { useAuth, useSession } from "@/stores/auth";
 
 export const NAV = [
-  { href: "/overview", label: "Overview", icon: Home },
-  { href: "/payroll", label: "Payroll", icon: CreditCard },
+  { href: "/overview", label: "Home", icon: Home },
+  { href: "/payroll", label: "Pay Salaries", icon: CreditCard },
   { href: "/staff", label: "Staff", icon: UserCircle },
-  { href: "/policy", label: "Policy & Funding", icon: Building2 },
-  { href: "/insights", label: "Insights", icon: BarChart3 },
-  { href: "/billing", label: "Billing", icon: Receipt },
+  { href: "/policy", label: "Rules & Wallet", icon: Building2 },
+  { href: "/insights", label: "Reports", icon: BarChart3 },
+  { href: "/billing", label: "My Bill", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -62,9 +62,7 @@ export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-[244px] shrink-0 flex-col border-r border-line bg-white px-3 py-5 lg:flex">
       <div className="mb-6 px-2.5">
-        <Link href="/" className="inline-flex items-center">
-          <Logo />
-        </Link>
+        <HomeLogo />
       </div>
       <NavList />
       <div className="mt-auto space-y-3 border-t border-line px-2.5 pt-4">

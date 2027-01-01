@@ -37,14 +37,14 @@ function PayrollInner() {
     <div>
       <PageHeader
         eyebrow="Pay your team"
-        title="Payroll"
-        subtitle="Run payroll and see exactly who has been paid."
-        actions={<Button block={false} size="sm" onClick={() => (isAdmin ? setRun(true) : setDenied(true))}>Run Payroll</Button>}
+        title="Pay Salaries"
+        subtitle="Pay everyone with one click and see exactly who has been paid."
+        actions={<Button block={false} size="sm" onClick={() => (isAdmin ? setRun(true) : setDenied(true))}>Pay salaries now</Button>}
       />
 
       {isError && <div className="mt-5"><InlineError message="We couldn't load your payrolls." onRetry={() => void refetch()} /></div>}
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-[380px_1fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
         <Card title="History" className="rise">
           {isPending ? (
             <Skeleton className="h-32 w-full" />

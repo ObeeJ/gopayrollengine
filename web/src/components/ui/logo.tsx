@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /**
  * An H built from four tiles and a circle in brand blues, with small gaps between them, in
  * the spirit of a tiled logo: two pillars, each in two tiles, and a round centre.
@@ -15,23 +17,34 @@ export function LogoMark({ className = "h-6 w-6", bare = false }: { className?: 
   );
 }
 
-/** Lowercase wordmark: "haytch" + "arr", because the name is how "H R" sounds. */
+/** Lowercase wordmark: "haytch" + "arr", because the name is how "H R" sounds. The last r carries the accent colour. */
 export function Wordmark({ className = "text-xl" }: { className?: string }) {
   return (
     <span className={`tracking-tight ${className}`} aria-label="haytcharr">
       <span aria-hidden="true">
         <span className="font-semibold text-dark">haytch</span>
-        <span className="font-extrabold text-brand">arr</span>
+        <span className="font-extrabold text-brand">ar</span>
+        <span className="font-extrabold text-accent">r</span>
       </span>
     </span>
   );
 }
 
+/** The mark is sized from the text, so it stands exactly as tall as the "h" at every font size. */
 export function Logo({ showName = true }: { showName?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <LogoMark />
+    <span className="inline-flex items-baseline gap-[0.35em] text-xl">
+      <LogoMark className="h-[0.75em] w-[0.75em] shrink-0" />
       {showName && <Wordmark />}
-    </div>
+    </span>
+  );
+}
+
+/** The logo as a link to the home page. Use this on every screen; plain `Logo` is for artwork only. */
+export function HomeLogo() {
+  return (
+    <Link href="/" aria-label="haytcharr home" className="inline-flex min-h-11 items-center">
+      <Logo />
+    </Link>
   );
 }

@@ -47,13 +47,13 @@ export function StaffDetail({ id }: { id: string }) {
     return (
       <div>
         <PageHeader title="Staff member not found" subtitle="They may have been removed, or the link is wrong." />
-        <Link href="/staff" className="mt-4 inline-flex items-center gap-2 font-semibold text-brand hover:underline"><ArrowLeft size={16} /> Back to staff</Link>
+        <Link href="/staff" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-brand hover:underline"><ArrowLeft size={16} /> Back to staff</Link>
       </div>
     );
 
   return (
     <div className="max-w-3xl">
-      <Link href="/staff" className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Staff</Link>
+      <Link href="/staff" className="mb-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Staff</Link>
       <PageHeader title={employee.name} actions={<Badge tone={employee.is_active ? "success" : "neutral"}>{employee.is_active ? "Active" : "Terminated"}</Badge>} />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Staff sections" value={tab} onChange={setTab} tabs={[{ id: "details", label: "Details" }, { id: "grant", label: "Hardship grant & Consent" }]} />

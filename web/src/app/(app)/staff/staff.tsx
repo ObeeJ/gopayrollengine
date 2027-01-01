@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { Plus, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -117,45 +118,19 @@ export function Staff() {
           />
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line/70 bg-brand-soft/50 text-xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-6 py-3 font-semibold">Name</th>
-                    <th className="px-4 py-3 font-semibold">Email</th>
-                    <th className="px-4 py-3 font-semibold">Bank account</th>
-                    <th className="px-4 py-3 font-semibold">Pay</th>
-                    <th className="px-6 py-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line/60">
-                  {shown.map((e) => (
-                    <tr key={e.id} className="hover:bg-brand-soft/40">
-                      <td className="px-6 py-4 font-semibold text-ink">
-                        <Link href={`/staff/${e.id}`} className="hover:underline">{e.name}</Link>
-                      </td>
-                      <td className="px-4 py-4 text-body">{e.email}</td>
-                      <td className="px-4 py-4 text-body">{bankName(e.bank_code)} · {e.account_number}</td>
-                      <td className="px-4 py-4 text-body">{payLabel(e)}</td>
-                      <td className="px-6 py-4"><Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <ul className="divide-y divide-line/60 md:hidden">
-              {shown.map((e) => (
-                <li key={e.id}>
-                  <Link href={`/staff/${e.id}`} className="block px-5 py-4 hover:bg-brand-soft/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-ink">{e.name}</span>
-                      <Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-body">{payLabel(e)} · {bankName(e.bank_code)} {e.account_number}</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <DataTable
+              label="Staff"
+              rows={shown}
+              keyOf={(e) => e.id}
+              columns={[
+                // the link covers the whole row, so a tap anywhere opens the person
+                { head: "Name", phone: "title", cell: (e) => <Link href={`/staff/${e.id}`} className="font-semibold after:absolute after:inset-0 hover:underline">{e.name}</Link> },
+                { head: "Email", phone: "hide", cell: (e) => <span className="text-body">{e.email}</span> },
+                { head: "Pay", cell: (e) => <span className="font-semibold tabular-nums text-dark">{payLabel(e)}</span> },
+                { head: "Bank account", cell: (e) => <span className="text-body">{bankName(e.bank_code)} · {e.account_number}</span> },
+                { head: "Status", phone: "corner", cell: (e) => <Badge tone={e.is_active ? "success" : "neutral"}>{e.is_active ? "Active" : "Terminated"}</Badge> },
+              ]}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/70 px-4 py-3 text-sm text-body">
               <Button variant="secondary" size="sm" block={false} disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</Button>
@@ -163,7 +138,7 @@ export function Staff() {
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2">
                   <span className="sr-only">Rows per page</span>
-                  <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }} className="h-9 cursor-pointer rounded-lg border border-line bg-white px-2">
+                  <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }} className="h-11 lg:h-9 cursor-pointer rounded-lg border border-line bg-white px-2">
                     {PER_PAGE.map((n) => <option key={n} value={n}>{n} per page</option>)}
                   </select>
                 </label>

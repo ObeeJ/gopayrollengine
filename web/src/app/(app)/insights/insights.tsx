@@ -1,5 +1,6 @@
 "use client";
 
+import { Money } from "@/components/ui/money";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,7 +28,7 @@ export function Insights() {
   const tab: Tab = params.get("tab") === "compliance" ? "compliance" : "forecast";
   return (
     <div className="max-w-5xl">
-      <PageHeader eyebrow="Overview of your team" title="Insights" subtitle="See how much cash you need for next payday, how often staff collect early pay, and your safety records." />
+      <PageHeader title="Reports" subtitle="How much cash you need for next payday, and your safety records." />
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Insight sections" value={tab} onChange={(t) => router.replace(`/insights${t === "compliance" ? "?tab=compliance" : ""}`)} tabs={[{ id: "forecast", label: "Next payday & team health" }, { id: "compliance", label: "Safety check" }]} />
       </div>
@@ -48,7 +49,7 @@ function Forecast() {
           <InlineError message="We couldn't work out your forecast." onRetry={() => void predictive.refetch()} />
         ) : (
           <div className="flex flex-wrap items-center gap-6">
-            <p className="text-4xl font-bold tracking-tight text-ink"><CountUp value={predictive.data.predicted_amount} format={(n) => formatNaira(Math.round(n))} /></p>
+            <p className="text-4xl font-bold tracking-tight text-ink"><Money count kobo={predictive.data.predicted_amount} /></p>
             <div className="space-y-1">
               <Badge tone={predictive.data.risk_level === "Low" ? "success" : "warning"}>{predictive.data.risk_level} risk</Badge>
               <p className="text-sm text-body">{predictive.data.message}</p>
@@ -95,7 +96,7 @@ function Compliance() {
         <p className="mt-1 text-sm text-body">
           For your everyday Nigerian law &amp; 25% discount check, open{" "}
           <Link href="/policy" className="font-semibold text-brand hover:underline">
-            Policy &amp; Funding
+            Rules &amp; Wallet
           </Link>
           . To give an accountant auditor access, open{" "}
           <Link href="/settings" className="font-semibold text-brand hover:underline">

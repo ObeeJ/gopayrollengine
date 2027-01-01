@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useCost } from "@/stores/cost";
-import { prefersLessMotion } from "./motion";
+import { prefersLessMotion } from "@/components/ui/motion";
 
 /** One square frame: team size, usual pay, action. Fills in the calculator further down the page. */
 export function CostStrip() {

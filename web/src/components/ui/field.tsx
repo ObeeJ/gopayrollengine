@@ -11,7 +11,7 @@ type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
 };
 
 const inputBase =
-  "h-12 w-full rounded-full border bg-white px-4 text-base text-ink placeholder:text-muted/80 transition-colors";
+  "h-12 w-full field rounded-lg border bg-white px-4 text-base text-ink placeholder:text-muted/80";
 
 export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextField(
   { label, error, id, ...rest },
@@ -72,7 +72,7 @@ export const PasswordField = forwardRef<HTMLInputElement, FieldProps>(function P
       <FieldError id={`${fid}-err`} message={error} />
       {!error && success && (
         <p role="status" className="mt-2 flex items-start gap-2 text-sm text-brand">
-          <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <CheckCircle2 size={16} className="tick mt-0.5 shrink-0" aria-hidden="true" />
           {success}
         </p>
       )}
@@ -83,7 +83,7 @@ export const PasswordField = forwardRef<HTMLInputElement, FieldProps>(function P
 export function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-2 flex items-start gap-2 text-sm text-danger">
+    <p id={id} role="alert" className="shake mt-2 flex items-start gap-2 text-sm text-danger">
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       {message}
     </p>
@@ -152,9 +152,9 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-brand" : "bg-line"}`}
+      className={`relative h-6 w-11 shrink-0 before:absolute before:-inset-2.5 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-brand" : "bg-line"}`}
     >
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow left-0.5 transition-transform duration-500 ease-(--spring) ${checked ? "translate-x-5" : ""}`} />
     </button>
   );
 }

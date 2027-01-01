@@ -18,7 +18,7 @@ const stamp = Date.now().toString().slice(-6);
 
 await signIn(page, E2E_EMAIL, E2E_PASSWORD);
 await page.waitForURL("**/overview");
-await page.getByRole("heading", { name: "Overview" }).waitFor();
+await page.getByRole("heading", { name: "Home" }).waitFor();
 t.check("real login lands on Overview", true);
 await page.getByText("No payroll has been run yet").waitFor();
 t.check("empty org shows honest empty states", true);
@@ -82,7 +82,8 @@ t.check("consent recorded in the database and shown with its date", true);
 
 // ---- policy & funding ----
 await page.goto(BASE + "/policy");
-await page.getByRole("heading", { name: "Earned-wage advances" }).waitFor();
+await page.getByRole("heading", { name: "Early pay for your staff" }).waitFor();
+await page.getByText("Change advanced limits").click();
 await page.getByLabel("Cap per person (₦)").waitFor();
 await page.getByLabel("Cap per person (₦)").fill("60,000");
 await page.getByRole("button", { name: "Save advance policy" }).click();
@@ -101,12 +102,13 @@ t.check("funding account provisioned", true);
 
 // ---- billing before payroll ----
 await page.goto(BASE + "/billing");
-await page.getByText("How this month adds up").waitFor();
+await page.getByText("See how this bill is worked out").click();
+await page.getByText("Salaries paid in this band").waitFor();
 t.check("billing statement loads with the new SME rate card", (await page.getByText("1.2%").count()) > 0 && (await page.getByText("0.75%").count()) > 0);
 
 // ---- run payroll ----
 await page.goto(BASE + "/payroll");
-await page.getByRole("button", { name: "Run Payroll" }).click();
+await page.getByRole("button", { name: "Pay salaries now" }).click();
 const dlg = page.getByRole("dialog");
 await dlg.getByText("Haytcharr fee").waitFor();
 await page.waitForFunction(() => /₦4[,\d]*\.00/.test(document.querySelector("[role=dialog]")?.textContent ?? ""), null, { timeout: 15000 });
@@ -219,7 +221,7 @@ if (E2E_WEBHOOK_SECRET && E2E_API_LOG) {
 }
 
 // second run for the same month must be refused cleanly
-await page.getByRole("button", { name: "Run Payroll" }).click();
+await page.getByRole("button", { name: "Pay salaries now" }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Confirm and send" }).click();
 await page.getByRole("dialog").getByRole("alert").waitFor({ timeout: 15000 });
 t.check("running the same month twice is refused with a clear message", true, await page.getByRole("dialog").getByRole("alert").innerText());

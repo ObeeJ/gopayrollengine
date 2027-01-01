@@ -1,5 +1,8 @@
 "use client";
 
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { Money } from "@/components/ui/money";
+import { Meter } from "@/components/ui/stat";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -35,6 +38,31 @@ export function PayrollDetail({ id }: { id: string }) {
   const failed = data.items.filter((i) => i.status === "failed");
   const stuck = data.summary.stuck ? data.items.filter((i) => i.status === "processing") : [];
 
+  // "Problem" and "Action" only appear when there is something to show.
+  const all: Column<PayrollItem>[] = [
+    { head: "Name", phone: "title", cell: (i) => <span className="font-semibold">{i.employee_name}</span> },
+    {
+      head: "Amount",
+      cell: (i) => (
+        <>
+          <span className="text-base font-bold text-dark"><Money kobo={i.amount} /></span>
+          {i.advances_deducted_kobo ? <span className="block text-xs text-muted">after {formatNaira(i.advances_deducted_kobo)} advance recovered</span> : null}
+        </>
+      ),
+    },
+    { head: "Status", phone: "corner", cell: (i) => <Badge tone={TONE[i.status]}>{LABEL[i.status]}</Badge> },
+    { head: "Problem", cell: (i) => i.error_message && <span className="text-sm text-danger">{i.error_message}</span> },
+    {
+      head: "Action",
+      right: true,
+      cell: (i) =>
+        data.summary.stuck && i.status === "processing" ? (
+          <Button size="sm" block={false} variant="secondary" className="ml-auto" onClick={() => (isAdmin ? setResolving(i) : setDenied(true))}>Resolve</Button>
+        ) : null,
+    },
+  ];
+  const columns = all.filter((c) => (c.head !== "Problem" || failed.length > 0) && (c.head !== "Action" || stuck.length > 0));
+
   return (
     <Card title={`${periodLabel(data.period)} payroll`}>
       <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm text-body">
@@ -43,6 +71,7 @@ export function PayrollDetail({ id }: { id: string }) {
         </Badge>
         <span>{data.summary.paid_items} paid · {data.summary.failed_items} failed · {data.summary.processing_items + data.summary.pending_items} waiting</span>
       </div>
+      <Meter className="mb-4" value={data.summary.paid_items} max={data.items.length} label="People paid" />
 
       {failed.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft p-3 text-sm">
@@ -56,32 +85,13 @@ export function PayrollDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-line/70 text-xs uppercase tracking-wide text-muted">
-            <tr><th className="py-2 pr-4 font-semibold">Name</th><th className="py-2 pr-4 font-semibold">Amount</th><th className="py-2 pr-4 font-semibold">Status</th><th className="py-2 font-semibold"><span className="sr-only">Action</span></th></tr>
-          </thead>
-          <tbody className="divide-y divide-line/60">
-            {data.items.map((i) => (
-              <tr key={i.id}>
-                <td className="py-3 pr-4 font-semibold text-ink">{i.employee_name}</td>
-                <td className="py-3 pr-4 text-body">
-                  {formatNaira(i.amount)}
-                  {i.advances_deducted_kobo ? <span className="block text-xs text-muted">after {formatNaira(i.advances_deducted_kobo)} advance recovered</span> : null}
-                </td>
-                <td className="py-3 pr-4">
-                  <Badge tone={TONE[i.status]}>{LABEL[i.status]}</Badge>
-                  {i.error_message && <span className="mt-1 block max-w-xs text-xs text-danger">{i.error_message}</span>}
-                </td>
-                <td className="py-3 text-right">
-                  {data.summary.stuck && i.status === "processing" && (
-                    <Button size="sm" block={false} variant="secondary" onClick={() => (isAdmin ? setResolving(i) : setDenied(true))}>Resolve</Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="-mx-5 sm:-mx-6">
+        <DataTable
+          label={`${periodLabel(data.period)} payments`}
+          rows={data.items}
+          keyOf={(i) => i.id}
+          columns={columns}
+        />
       </div>
 
       <Modal open={retryOpen} onClose={() => setRetryOpen(false)} title={`Resend ${failed.length} failed ${failed.length === 1 ? "payment" : "payments"}?`} description="Only failed payments are resent. People already paid are never paid twice.">

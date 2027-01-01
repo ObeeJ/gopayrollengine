@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { FEE_TIERS, payrollFee } from "@/lib/fee";
 import { formatNaira } from "@/lib/money";
 import { useCost } from "@/stores/cost";
-import { Tween } from "./motion";
+import { Tween } from "@/components/ui/motion";
 
 const MIN = 100_000;
 const MAX = 50_000_000;
@@ -72,7 +72,7 @@ export function FeeExplorer() {
               <span className="block text-sm text-brand-line">Takes 25% off the fee</span>
             </span>
             <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${early ? "bg-brand" : "bg-white/25"}`} aria-hidden="true">
-              <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform duration-300 ${early ? "translate-x-5" : ""}`} />
+              <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform duration-700 ease-(--spring) ${early ? "translate-x-5" : ""}`} />
             </span>
           </button>
         </div>

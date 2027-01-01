@@ -1,12 +1,20 @@
+import { PromiseLine } from "@/components/landing/promise";
+import { SayIt } from "@/components/ui/say-it";
+import { Dictionary } from "@/components/landing/dictionary";
+import { BackToTop } from "@/components/ui/back-to-top";
+import { MainLink } from "@/components/ui/button";
 import Link from "next/link";
 import { CostStrip } from "@/components/landing/cost-strip";
 import { GrassrootsCalculator } from "@/components/landing/grassroots-calculator";
 import { FeeExplorer } from "@/components/landing/fee-explorer";
 import { Hero } from "@/components/landing/hero";
-import { Reveal } from "@/components/landing/motion";
+import { Footer } from "@/components/landing/footer";
+import { Reveal, Words } from "@/components/ui/motion";
 import { AddStage, EarlyStage, PayrollStage } from "@/components/landing/stages";
+import { Compare, WhyFree, WorksWith } from "@/components/landing/story";
 import { Workplaces } from "@/components/landing/workplaces";
-import { Logo } from "@/components/ui/logo";
+import { HomeLogo } from "@/components/ui/logo";
+import { START_LINK } from "@/lib/contact";
 
 const WRAP = "mx-auto max-w-[1440px] px-4 sm:px-6";
 const H2 = "text-4xl font-medium leading-[1.05] tracking-[-0.023em] text-dark sm:text-5xl lg:text-[64px] lg:leading-none";
@@ -16,7 +24,7 @@ const LEAD = "text-lg leading-snug tracking-[-0.01em] text-body lg:text-xl";
 const FAQS = [
   {
     q: "I am not good with computers. Can I use this?",
-    a: "Yes. Every screen uses plain words, and it tells you the next step. Paying everyone at month-end is one button.",
+    a: "Yes. Every screen uses plain words and tells you the next step. If you can send a bank transfer, you can use Haytcharr.",
   },
   {
     q: "Is early pay a loan?",
@@ -25,6 +33,14 @@ const FAQS = [
   {
     q: "Is my money safe?",
     a: "Your salary money sits in a bank account in your business name. Every payment is recorded, and the app keeps early pay within the legal one-third limit.",
+  },
+  {
+    q: "What if a payment fails?",
+    a: "You will see exactly whose payment failed, and you can send it again. We only charge our fee on money that reached your workers.",
+  },
+  {
+    q: "Do I pay anything in a month with no salaries?",
+    a: "No. There is no monthly subscription. If you pay nobody, you pay us nothing.",
   },
 ] as const;
 
@@ -58,13 +74,14 @@ export default function LandingPage() {
       <div className="read-progress" aria-hidden="true" />
       <header className="sticky top-0 z-40 h-16 bg-white">
         <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[1fr_auto] items-center px-4 sm:px-6 lg:grid-cols-3">
-          <Link href="/" className="inline-flex items-center justify-self-start">
-            <Logo />
-          </Link>
+          <div className="flex items-center gap-1">
+            <HomeLogo />
+            <SayIt compact />
+          </div>
           <nav aria-label="Primary" className="hidden items-center justify-center gap-7 text-sm text-dark lg:flex">
             <a href="#how" className="sweep">How it works</a>
-            <a href="#calculator" className="sweep">Check your cost</a>
-            <a href="#pricing" className="sweep">Price</a>
+            <a href="#calculator" className="sweep">What it costs</a>
+            <a href="#why" className="sweep">Free early pay</a>
           </nav>
           <div className="flex items-center gap-5 justify-self-end text-sm text-dark">
             <Link href="/worker/sign-in" className="hidden sweep sm:inline">
@@ -79,11 +96,23 @@ export default function LandingPage() {
 
       <main>
         <Hero />
-        <p className={`${WRAP} pt-3 text-sm text-muted`}>Example data. Names and amounts on this page are made up.</p>
+        <section className={WRAP}>
+          <PromiseLine />
+          <Dictionary />
+          <WorksWith />
+        </section>
 
-        <section className={`${WRAP} py-20 lg:py-32`}>
+        <section className={`${WRAP} pb-20 pt-20 lg:pb-32 lg:pt-28`}>
+          <Words className={`${H2} max-w-4xl`} text="Month-end stress, solved" />
+          <p className={`${LEAD} mt-5 max-w-2xl`}>The same problems, before and after Haytcharr.</p>
+          <div className="mt-10 lg:mt-14">
+            <Compare />
+          </div>
+        </section>
+
+        <section className={`${WRAP} pb-20 lg:pb-32`}>
           <div className="border-t border-dark pt-6">
-            <Reveal><h2 className={`${H2} max-w-4xl`}>Payday is about people, not spreadsheets</h2></Reveal>
+            <Words className={`${H2} max-w-4xl`} text="Whatever work you do, your people get paid" />
           </div>
           <Reveal kind="wipe" className="mt-10 lg:mt-16">
             <Workplaces />
@@ -91,30 +120,36 @@ export default function LandingPage() {
         </section>
 
         <div id="how" className="scroll-mt-20">
+          <div className={`${WRAP} pb-12 lg:pb-16`}>
+            <Words className={H2} text="Three steps, and payday is done" />
+            <p className={`${LEAD} mt-5 max-w-2xl`}>Press the buttons and try it. Nothing real is sent.</p>
+          </div>
           <Chapter
-            tab="Add"
+            tab="Step 1: add your staff"
             title="Bring your staff list as it is"
-            body="Type names and bank details one by one, or upload the list you already keep in Excel, saved as CSV."
+            body="Type the names, or upload your Excel list saved as CSV."
           >
             <AddStage />
           </Chapter>
           <Chapter
-            tab="Collect"
-            title="Let staff reach the pay they have earned"
-            body="It is not a loan. There is no fee and no interest, and it simply comes off their next salary."
+            tab="Step 2: let them collect early"
+            title="If someone needs money, they help themselves"
+            body="They collect pay they have already earned, free. It comes off their next salary."
           >
             <EarlyStage />
           </Chapter>
           <Chapter
-            tab="Pay"
+            tab="Step 3: pay everybody"
             title="Send every salary with one click"
-            body="Each worker's money goes to their own bank. Early pay is taken off for you, and you can see who has been paid."
+            body="Money goes to each worker's own bank, and you see who has been paid."
           >
             <PayrollStage />
           </Chapter>
         </div>
 
         <section id="calculator" className={`${WRAP} scroll-mt-20 pb-20 lg:pb-32`}>
+          <Words className={H2} text="Every naira, explained" />
+          <p className={`${LEAD} mb-10 mt-5 max-w-2xl lg:mb-14`}>Put in your own numbers and see exactly how they add up.</p>
           <Reveal>
             <GrassrootsCalculator />
           </Reveal>
@@ -122,17 +157,23 @@ export default function LandingPage() {
 
         <section id="pricing" className={`${WRAP} scroll-mt-20 pb-20 lg:pb-32`}>
           <div className="border-t border-dark pt-6">
-            <h2 className={H2}>See exactly what payday costs</h2>
+            <Words className={H2} text="The more you pay out, the lower our rate" />
           </div>
-          <p className={`${LEAD} mt-5 max-w-xl`}>Drag the slider. The fee is worked out in front of you, and everything you could pay is on this panel.</p>
+          <p className={`${LEAD} mt-5 max-w-xl`}>Drag the slider. Every charge we have is on this panel.</p>
           <Reveal className="mt-10 lg:mt-14">
             <FeeExplorer />
           </Reveal>
         </section>
 
+        <section id="why" className={`${WRAP} scroll-mt-20 pb-20 lg:pb-32`}>
+          <Words className={`${H2} max-w-4xl`} text="Built to end mid-month borrowing" />
+          <p className={`${LEAD} mb-12 mt-5 max-w-2xl lg:mb-16`}>Your worker gets their own money early. Your business covers a 1% fee, so they never pay.</p>
+          <WhyFree />
+        </section>
+
         <section className={`${WRAP} pb-20 lg:pb-32`}>
           <div className="grid gap-8 border-t border-dark pt-6 lg:grid-cols-2">
-            <h2 className={H2}>Fair questions</h2>
+            <Words className={H2} text="Fair questions" />
             <Reveal kind="stagger">
               {FAQS.map((item) => (
                 <details key={item.q} className="border-b border-dark py-5 first:pt-0 lg:first:pt-3">
@@ -146,34 +187,17 @@ export default function LandingPage() {
 
         <section className={WRAP}>
           <div className="border-t border-dark py-24 text-center lg:py-40">
-            <h2 className={`${H2} mx-auto max-w-3xl text-balance`}>Make this month&apos;s payday the easy one</h2>
-            <div className="mt-10 lg:mt-12">
-              <CostStrip />
-            </div>
+            <Words className={`${H2} mx-auto max-w-3xl text-balance`} text="Make this month's payday the easy one" />
+            <p className={`${LEAD} mx-auto mt-5 max-w-xl`}>Tell us your business name. We will help you set up.</p>
+            <MainLink href={START_LINK} className="mt-8 w-full sm:w-auto">Set up my business</MainLink>
+            <p className="mb-4 mt-12 text-base text-body">Or check your cost first</p>
+            <CostStrip />
           </div>
         </section>
       </main>
 
-      <footer className={WRAP}>
-        <div className="grid gap-10 border-t border-dark py-12 text-sm sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_2fr] lg:gap-6">
-          <div>
-            <Logo />
-            <p className="mt-4 max-w-[30ch] text-body">Easy salaries and free early pay for Nigerian businesses.</p>
-          </div>
-          <nav aria-label="Log in">
-            <p className="text-muted">Log in</p>
-            <Link href="/sign-in" className="mt-2 block py-2 text-dark hover:underline">Business login</Link>
-            <Link href="/worker/sign-in" className="block py-2 text-dark hover:underline">Worker login</Link>
-          </nav>
-          <nav aria-label="On this page">
-            <p className="text-muted">On this page</p>
-            <a href="#how" className="mt-2 block py-2 text-dark hover:underline">How it works</a>
-            <a href="#calculator" className="block py-2 text-dark hover:underline">Check your cost</a>
-            <a href="#pricing" className="block py-2 text-dark hover:underline">Price</a>
-          </nav>
-          <p className="text-body lg:text-right">Photographs from Nappy. The people shown are not customers.</p>
-        </div>
-      </footer>
+      <Footer />
+      <BackToTop />
     </div>
   );
 }

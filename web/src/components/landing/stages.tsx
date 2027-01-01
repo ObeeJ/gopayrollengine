@@ -3,7 +3,7 @@
 import { ArrowRight, BarChart3, Building2, Check, CreditCard, FileSpreadsheet, Home, Receipt, UserCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { Logo } from "@/components/ui/logo";
-import { Glow, Tween, useSeen, useSteps } from "./motion";
+import { Glow, Tween, useSeen, useSteps } from "@/components/ui/motion";
 
 /*
   Product scenes for the landing page. Everything here is example data, labelled as such on the page.
@@ -31,12 +31,12 @@ const MENU = [
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 
-const ACTION = "group mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 bg-dark font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:bg-brand-soft disabled:text-brand-dark";
+const ACTION = "springy group mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 bg-dark font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:bg-brand-soft disabled:text-brand-dark";
 
 function PaidTick() {
   return (
-    <span className="pop inline-flex items-center gap-1.5 text-brand-dark">
-      <Check size={15} aria-hidden="true" />
+    <span className="tick inline-flex items-center gap-1.5 font-medium text-dark">
+      <Check size={15} strokeWidth={3} className="text-brand-dark" aria-hidden="true" />
       Paid
     </span>
   );

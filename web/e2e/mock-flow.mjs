@@ -11,14 +11,14 @@ const errs = watchErrors(p);
 // --- landing page + grassroots calculator + guards and sign-in ---
 await p.goto(BASE + "/");
 await p.getByRole("heading", { name: /One click\. Everybody gets alert/i }).waitFor();
-t.check("hero headline is white, so it can be read over the dark photo", (await p.getByRole("heading", { level: 1 }).evaluate((h) => getComputedStyle(h).color)) === "rgb(255, 255, 255)");
+t.check("hero is a dark headline on a white background", await p.getByRole("heading", { level: 1 }).evaluate((h) => getComputedStyle(h).color === "rgb(8, 47, 73)" && getComputedStyle(h.closest(".bg-white")).backgroundColor === "rgb(255, 255, 255)"));
 await p.screenshot({ path: `${SHOTS}/landing-page-plain.png`, fullPage: true });
 t.check("public landing page renders with mutual-benefit pricing & moat", (await p.getByText("1.20%").count()) > 0);
 t.check("grassroots ward calculator proves 68% savings (Save ₦34,250.00/mo) + ₦0 tax under ₦800k", (await p.getByText(/Save ₦34,250\.00\/mo/i).count()) > 0);
 await p.getByLabel("Workers").first().fill("80");
 await p.getByLabel(/Monthly pay/).first().fill("250000");
 await p.getByRole("button", { name: "See my cost" }).first().click();
-await p.locator("#calculator").getByText("₦20,000,000.00").waitFor();
+await p.locator("#calculator").getByText("₦20,000,000", { exact: true }).waitFor();
 t.check("cost form at the top fills in the calculator (80 × ₦250,000 = ₦20m)", (await p.getByLabel("Typical monthly pay per worker (₦)").inputValue()) === "250000");
 await p.goto(BASE + "/overview");
 await p.waitForURL("**/sign-in");
@@ -50,7 +50,7 @@ t.check("a wrong temporary password stays on the form (a 401 here is not an expi
 await p.getByLabel("Temporary Password", { exact: true }).fill("temp-password-1");
 await p.getByRole("button", { name: "Save password and continue" }).click();
 await p.waitForURL("**/overview");
-await p.getByText("EASY START").waitFor();
+await p.getByText("Next step").waitFor();
 await p.screenshot({ path: `${SHOTS}/overview-plain.png` });
 t.check("password saved, signed in", true);
 
@@ -100,7 +100,8 @@ t.check("Nigeria Tax Act statutory PAYE & Pension schedule renders with ₦0 tax
 
 // --- policy + Nigerian Legal Shield ---
 await p.goto(BASE + "/policy");
-await p.getByText("Nigerian Legal & Regulatory Shield").waitFor();
+await p.getByText("Is your business safe?").waitFor();
+await p.getByText("Change advanced limits").click();
 await p.getByLabel("Cap per person (₦)").waitFor();
 await p.getByLabel("Most of earned pay available (%)").fill("150");
 await p.getByRole("button", { name: "Save advance policy" }).click();
@@ -109,7 +110,7 @@ t.check("policy form blocks an impossible value", true);
 await p.getByRole("button", { name: "Apply safe preset" }).click();
 await p.getByRole("button", { name: "Save advance policy" }).click();
 await p.getByText("Advance policy saved").waitFor();
-await p.getByText("4 / 4 active").waitFor();
+await p.getByText("4 of 4 safe").waitFor();
 await p.screenshot({ path: `${SHOTS}/policy-legal-shield.png`, fullPage: true });
 t.check("applying Labour Act 33% + 25% rebate preset turns all 4/4 Nigerian legal shield checks green", true);
 
@@ -134,7 +135,8 @@ await p.getByText("Cash needed for coming payroll").waitFor();
 await p.getByText("fewer than 10 active employees").waitFor();
 t.check("insights hides group figures when too few staff (privacy)", true);
 await p.goto(BASE + "/billing");
-await p.getByText("How this month adds up").waitFor();
+await p.getByText("See how this bill is worked out").click();
+await p.getByText("Salaries paid in this band").waitFor();
 t.check("billing shows the three new SME rate bands (1.2%, 0.95%, 0.75%)", (await p.getByText("1.2%").count()) > 0 && (await p.getByText("0.95%").count()) > 0 && (await p.getByText("0.75%").count()) > 0);
 
 // --- mobile ---
@@ -143,7 +145,7 @@ const mp = await m.newPage();
 await mp.addInitScript(() => localStorage.setItem("prometheus-auth", JSON.stringify({ state: { session: { token: "good2", orgId: "o", userId: "u", role: "admin", mustChangePassword: false } }, version: 0 })));
 await mp.goto(BASE + "/overview");
 await mp.getByRole("button", { name: "Open menu" }).click();
-await mp.getByRole("link", { name: "Billing" }).waitFor();
+await mp.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "My Bill" }).waitFor();
 await mp.screenshot({ path: `${SHOTS}/mock-mobile-menu.png` });
 await mp.keyboard.press("Escape");
 t.check("mobile menu opens and Esc closes it", (await mp.getByRole("dialog").count()) === 0);
@@ -172,6 +174,27 @@ await p.waitForURL(/session-ended/);
 await p.getByText(/What you typed on/).waitFor();
 t.check("expired session: friendly screen, return path and kept-draft notice", decodeURIComponent(p.url()).includes("from=/overview"));
 
+// --- phone width: with staff and a payroll on screen, no page may be wider than the phone ---
+const phone = await ctx.newPage();
+await phone.setViewportSize({ width: 360, height: 760 });
+const tooWide = [];
+for (const path of ["/", "/overview", "/payroll", "/staff", "/insights", "/policy", "/billing", "/settings"]) {
+  await phone.goto(BASE + path);
+  await phone.locator("h1").first().waitFor();
+  await phone.waitForTimeout(700);
+  const width = await phone.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("main section, main h1")].map((e) => Math.ceil(e.getBoundingClientRect().right))));
+  if (width > 360) tooWide.push(`${path} ${width}px`);
+}
+t.check("no page is wider than a 360px phone", tooWide.length === 0, tooWide.join(", "));
+await phone.goto(BASE + "/");
+await phone.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
+await phone.getByRole("button", { name: "Back to top" }).click();
+await phone.waitForFunction(() => window.scrollY === 0);
+t.check("the coin button takes you back to the top", true);
+const sound = await phone.request.get(BASE + "/audio/haytcharr-hr.mp3");
+t.check("the recording of the name is served", sound.ok() && (await sound.body()).length > 3000);
+await phone.close();
+
 // --- direct worker signup (/worker/join -> /d2c/signup) + worker portal (/worker/* + bill-timing + protected-payday + d2c bank-link) ---
 const w = await (await browser.newContext({ viewport: { width: 1440, height: 960 } })).newPage();
 await w.goto(BASE + "/worker/join");
@@ -191,6 +214,7 @@ await w.getByLabel("Keep untouched for payday (₦)").fill("25,000");
 await w.getByRole("button", { name: "Save floor" }).click();
 await w.getByText("Protected payday floor saved").waitFor();
 t.check("worker protected-payday floor (/worker/protected-payday) saves cleanly", true);
+await w.getByText("Advanced: connect your bank directly").click();
 await w.getByRole("button", { name: "Connect bank account" }).click();
 await w.getByRole("button", { name: "Confirm read access" }).waitFor();
 await w.getByRole("button", { name: "Confirm read access" }).click();

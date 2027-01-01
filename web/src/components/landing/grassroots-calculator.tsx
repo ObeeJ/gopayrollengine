@@ -6,12 +6,13 @@ import { API_URL } from "@/lib/api";
 import { payrollFee } from "@/lib/fee";
 import { formatNaira } from "@/lib/money";
 import { useCost } from "@/stores/cost";
-import { Tween } from "./motion";
+import { Tween } from "@/components/ui/motion";
+import { Receipt } from "./story";
 
 const PRESETS = [
-  { label: "Market Shop / Bakery (5 staff)", staff: 5, salaryNaira: 50_000 },
-  { label: "Local School / Clinic (25 staff)", staff: 25, salaryNaira: 70_000 },
-  { label: "Growing Company (80 staff)", staff: 80, salaryNaira: 250_000 },
+  { label: "Small team (5)", staff: 5, salaryNaira: 50_000 },
+  { label: "Growing team (25)", staff: 25, salaryNaira: 70_000 },
+  { label: "Large team (80)", staff: 80, salaryNaira: 250_000 },
 ] as const;
 
 // Mirrors internal/services/legal_and_moat.go (CompareGrassrootsSME) in exact integer kobo.
@@ -91,11 +92,11 @@ export function GrassrootsCalculator() {
 
   return (
     <div className="border border-dark bg-white p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
           <p className="text-sm font-semibold text-brand-dark">Check your cost</p>
           <h3 className="mt-1 text-xl font-semibold tracking-tight text-dark sm:text-2xl">
-            Slide to see what you would pay.
+            What would payday cost you?
           </h3>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -109,7 +110,7 @@ export function GrassrootsCalculator() {
                   setStaff(p.staff);
                   setSalaryNaira(p.salaryNaira);
                 }}
-                className={`cursor-pointer border px-3.5 py-2.5 text-sm font-semibold ${
+                className={`springy cursor-pointer border px-3.5 py-2.5 text-sm font-semibold ${
                   active
                     ? "border-brand bg-brand-soft text-brand-dark"
                     : "border-line bg-surface text-body hover:border-brand-line"
@@ -153,25 +154,19 @@ export function GrassrootsCalculator() {
               className="mt-1.5 h-11 w-full border border-line bg-white px-3 font-mono text-sm text-ink"
             />
           </div>
-
-          <div className="border-t border-line pt-3 text-sm text-body">
-            <div className="flex justify-between">
-              <span>Monthly payroll total</span>
-              <strong className="font-mono text-dark">{formatNaira(r.totalVol)}</strong>
-            </div>
-            <div className="mt-1 flex justify-between">
-              <span>Bank transfer fees</span>
-              <strong className="text-brand-dark">₦0 (absorbed)</strong>
-            </div>
-          </div>
+          <p className="text-sm text-body">Change a number and watch the receipt.</p>
         </div>
 
+        <Receipt count={r.count} salaryKobo={Math.max(0, Math.round((salaryNaira || 0) * 100))} />
+      </div>
+
+      <div className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="border border-brand-line bg-brand-soft/45 p-4">
-            <p className="text-sm font-bold text-brand-dark">Your monthly fee</p>
+            <p className="text-sm font-bold text-brand-dark">Our fee for the month</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums text-dark"><Tween value={r.preFundedFee} format={formatNaira} /></p>
             <p className="mt-1 text-sm text-body">
-              Other apps charge {formatNaira(r.perSeatFee)} (₦2k/person)
+              An app that charges ₦2,000 per worker would cost you {formatNaira(r.perSeatFee)}
             </p>
             {r.savingsVsPerSeat > 0 && (
               <p className="mt-2 inline-flex items-center gap-1 bg-white px-2.5 py-0.5 text-sm font-semibold text-brand-dark">
@@ -185,10 +180,10 @@ export function GrassrootsCalculator() {
             <p className="mt-2 text-2xl font-semibold tabular-nums text-dark"><Tween value={r.monthlyPaye} format={formatNaira} /></p>
             <p className="mt-1 text-sm text-body">
               {r.taxExempt
-                ? "₦0 Tax! Exempt under Nigeria's ₦800k/year law"
+                ? "No tax to take out: this pay is under the ₦800,000 a year limit"
                 : `After 8% pension (${formatNaira(r.empPension)}/mo)`}
             </p>
-            <p className="mt-2 text-sm font-semibold text-brand-dark">Early pay charge to worker: ₦0</p>
+            <p className="mt-2 text-sm font-semibold text-brand-dark">We work this out for every worker</p>
           </div>
 
         </div>
@@ -200,7 +195,7 @@ export function GrassrootsCalculator() {
         <div className="text-sm text-body">
           For each shop you bring, you earn <strong>{formatNaira(r.partnerShare)}</strong> a month on this example ({formatNaira(r.partnerShare * 10)} for 10 shops). Type your name or code and share your link.
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             aria-label="Partner referral code"
             value={partnerCode}

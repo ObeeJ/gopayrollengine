@@ -205,6 +205,17 @@ func reviewBusiness(ctx context.Context, orgID, decision, reviewer, note string)
 		return err
 	}
 	fmt.Printf("%s  %q  status: %s\n", org.ID, org.Name, org.VerificationStatus)
+	people, err := services.NewEmployerUserService().List(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	for _, p := range people {
+		state := "NOT confirmed"
+		if p.EmailConfirmedAt != nil {
+			state = "confirmed"
+		}
+		fmt.Printf("login: %q (%s, email %s)\n", p.Email, p.Role, state)
+	}
 	if v == nil {
 		fmt.Println("no details sent yet")
 		return nil

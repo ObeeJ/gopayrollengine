@@ -17,6 +17,7 @@ import (
 type AuthHandler struct {
 	OrgRepo repository.OrganizationRepository
 	Users   *services.EmployerUserService
+	Codes   *services.EmailCodeService
 }
 
 // dummyPasswordHash — compared against when the org doesn't exist, so an
@@ -115,15 +116,25 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 	_, u, err := h.Users.SignUp(c.Request.Context(), req.BusinessName, req.Email, req.Password, c.ClientIP())
 	switch {
 	case err == nil:
+		// They are in either way; the set-up page offers to send it again.
+		if err := sendEmailCode(c, h.Users, h.Codes, u); err != nil {
+			middleware.Logger.Error("sign-up email code not sent", "user_id", u.ID, "error", err.Error())
+		}
 		respondSession(c, http.StatusCreated, u)
-	case errors.Is(err, services.ErrEmployerUserExists):
-		c.JSON(http.StatusConflict, gin.H{"error": "an account with that email already exists"})
 	case errors.Is(err, services.ErrInvalidEmployerUser):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		middleware.Logger.Error("business sign-up failed", "error", err.Error())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create the account"})
 	}
+}
+
+func sendEmailCode(c *gin.Context, users *services.EmployerUserService, codes *services.EmailCodeService, u *models.EmployerUser) error {
+	taken, err := users.EmailTaken(c.Request.Context(), u.Email)
+	if err != nil {
+		return err
+	}
+	return codes.Issue(c.Request.Context(), u.ID, u.Email, taken)
 }
 
 // respondSession signs a person in.

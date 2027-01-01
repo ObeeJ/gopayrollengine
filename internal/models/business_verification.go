@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"errors"
+	"time"
+
+	"gorm.io/gorm"
+)
 
 // VerificationStatus — whether Haytcharr has confirmed a business is real.
 type VerificationStatus string
@@ -11,6 +16,23 @@ const (
 	VerificationVerified   VerificationStatus = "verified"
 	VerificationRejected   VerificationStatus = "rejected" // may correct and send again
 )
+
+// ErrBusinessNotVerified means money must not leave for this organization now.
+var ErrBusinessNotVerified = errors.New("business is not verified")
+
+// RequireVerifiedTx is the last check before money leaves. The API refuses an
+// unverified business too, but a payout waits in a queue, and the business may
+// have been locked since. Call it in the transaction that loads the payout.
+func RequireVerifiedTx(tx *gorm.DB, orgID string) error {
+	var org Organization
+	if err := tx.Select("id, verification_status").First(&org, "id = ?", orgID).Error; err != nil {
+		return err
+	}
+	if org.VerificationStatus != VerificationVerified {
+		return ErrBusinessNotVerified
+	}
+	return nil
+}
 
 // Registration types a business can choose.
 const (

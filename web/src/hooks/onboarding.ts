@@ -7,6 +7,9 @@ import { useSession } from "@/stores/auth";
 export type Onboarding = {
   status: "unverified" | "pending" | "verified" | "rejected";
   business_name: string;
+  /** The signed-in person's own email, and whether they have proved it is theirs. */
+  email?: string;
+  email_confirmed?: boolean;
   review_note?: string;
   /** What was sent, so an admin can correct it. Only after it was sent back. */
   details?: {
@@ -48,6 +51,19 @@ export function useLocked() {
 export function useUnlocked() {
   const { data, isFetched } = useOnboarding();
   return data ? data.status === "verified" : isFetched;
+}
+
+/** Types the emailed code back in. */
+export function useConfirmEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => api<{ email_confirmed: boolean }>("/onboarding/confirm-email", { body: { code } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["onboarding"] }),
+  });
+}
+
+export function useSendEmailCode() {
+  return useMutation({ mutationFn: () => api<{ message: string }>("/onboarding/email-code", { body: {} }) });
 }
 
 export function useSubmitOnboarding() {

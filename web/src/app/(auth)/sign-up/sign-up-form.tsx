@@ -27,7 +27,6 @@ export function SignUpForm() {
       onSuccess: () => router.replace("/onboarding"),
       onError: (err) => {
         const status = err instanceof ApiError ? err.status : -1;
-        if (status === 409) return setError("email", { message: "This email already has an account. Sign in instead." }, { shouldFocus: true });
         setError("root", {
           message:
             status === 429 ? "Too many attempts. Wait a minute and try again."

@@ -71,3 +71,10 @@ test("set-up rules match the server", () => {
   expect(onboardingSchema.safeParse({ ...ok, registrationType: "verified" }).success).toBe(false);
   expect(signUpSchema.safeParse({ businessName: "Shop", email: "a@b.ng", password: "short" }).success).toBe(false);
 });
+
+test("a business being checked is told if its email still needs confirming", async () => {
+  as("admin");
+  answer(200, { status: "pending", business_name: "Mama Put", email: "a@b.ng", email_confirmed: false });
+  show(<SetupBanner />);
+  expect(await screen.findByRole("link", { name: "Confirm my email" })).toHaveAttribute("href", "/onboarding");
+});

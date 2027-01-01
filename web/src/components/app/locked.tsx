@@ -13,6 +13,8 @@ export function useSetupStep() {
   const { data } = useOnboarding();
   const { session } = useSession();
   const isAdmin = session?.role === "admin";
+  if (data?.status === "pending" && isAdmin && data.email_confirmed === false)
+    return { title: "Confirm your email", body: "We need this before we can finish checking your business.", cta: "Confirm my email" };
   if (data?.status === "pending")
     return { title: "We are checking your business", body: "You do not need to do anything. Everything opens here once we finish.", cta: null };
   if (!isAdmin)

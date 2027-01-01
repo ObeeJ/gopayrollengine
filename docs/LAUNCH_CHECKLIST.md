@@ -70,6 +70,11 @@ TERMII_BASE_URL=https://api.ng.termii.com
 TERMII_API_KEY=YOUR_LIVE_TERMII_API_KEY
 TERMII_SENDER_ID=Haytcharr
 
+# ZeptoMail (Required so new businesses receive the code that confirms their email!)
+# Verify your domain in ZeptoMail first; MAIL_FROM must be an address on it.
+ZEPTOMAIL_TOKEN=YOUR_LIVE_ZEPTOMAIL_SEND_MAIL_TOKEN
+MAIL_FROM=YOUR_SENDING_ADDRESS
+
 # Dojah BVN Name Verification
 DOJAH_API_KEY=YOUR_LIVE_DOJAH_API_KEY
 DOJAH_APP_ID=YOUR_LIVE_DOJAH_APP_ID
@@ -111,7 +116,9 @@ ADMIN_EMAIL="owner@oluwastores.ng" \
 ./api
 ```
 
-Businesses that sign up on the website by themselves wait for you to approve them. Nobody is alerted yet, so look every day with `APP_MODE=review-business ./api` (see the README for approve and reject).
+Before launch, sign up once with your own email and check that the 6-digit code really arrives.
+
+Businesses that sign up on the website by themselves wait for you to approve them. Approval is refused until someone there has confirmed their email. Nobody is alerted yet, so look every day with `APP_MODE=review-business ./api` (see the README for approve and reject).
 
 ---
 

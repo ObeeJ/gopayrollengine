@@ -5,6 +5,7 @@ import (
 	"go-payroll-engine/internal/api/middleware"
 	"go-payroll-engine/internal/appenv"
 	"go-payroll-engine/internal/integrations/banklink"
+	"go-payroll-engine/internal/integrations/email"
 	"go-payroll-engine/internal/integrations/monnify"
 	"go-payroll-engine/internal/integrations/sms"
 	"go-payroll-engine/internal/models"
@@ -50,10 +51,22 @@ func SetupRouter() *gin.Engine {
 	userRepo := repository.NewUserRepository(models.DB)
 	// Handlers — dependencies injected, no handler touches models.DB directly.
 	employerUsers := services.NewEmployerUserService()
-	authHandler := &handlers.AuthHandler{OrgRepo: orgRepo, Users: employerUsers}
+	// Email: MOCK_MODE logs messages (development only); otherwise ZeptoMail;
+	// otherwise nil, and a new business cannot confirm its email or apply.
+	var emailSender services.EmailSender
+	switch gateway, gwErr := email.FromEnv(); {
+	case os.Getenv("MOCK_MODE") == "true":
+		emailSender = services.LogEmailSender{}
+	case gwErr == nil:
+		emailSender = gateway
+	default:
+		log.Println("WARNING: no email gateway configured — new businesses cannot finish sign-up until ZEPTOMAIL_TOKEN and MAIL_FROM are set")
+	}
+	emailCodes := services.NewEmailCodeService(workers.RDB, emailSender)
+	authHandler := &handlers.AuthHandler{OrgRepo: orgRepo, Users: employerUsers, Codes: emailCodes}
 	employerUserHandler := &handlers.EmployerUserHandler{Users: employerUsers}
 	verification := services.NewBusinessVerificationService()
-	onboardingHandler := &handlers.OnboardingHandler{Verification: verification}
+	onboardingHandler := &handlers.OnboardingHandler{Verification: verification, Users: employerUsers, Codes: emailCodes}
 	requireVerified := middleware.RequireVerifiedBusiness(verification.IsVerified)
 	// Worker login is OTP-only. No real SMS provider is integrated yet, so
 	// outside MOCK_MODE the sender is nil and both worker-auth endpoints
@@ -163,6 +176,8 @@ func SetupRouter() *gin.Engine {
 		{
 			onboarding.GET("/", onboardingHandler.Status)
 			onboarding.POST("/", middleware.RequireRole("admin"), onboardingHandler.Submit)
+			onboarding.POST("/email-code", middleware.AuthRateLimit(), middleware.RequireRole("admin"), onboardingHandler.SendEmailCode)
+			onboarding.POST("/confirm-email", middleware.AuthRateLimit(), middleware.RequireRole("admin"), onboardingHandler.ConfirmEmail)
 		}
 
 		// From here on every change (anything but a read) needs a verified

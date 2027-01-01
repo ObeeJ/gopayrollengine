@@ -7,10 +7,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -43,6 +45,9 @@ func realRouter(t *testing.T) *gin.Engine {
 	models.DB = db
 	models.InitEncryption()
 	gin.SetMode(gin.TestMode)
+	t.Setenv("MOCK_MODE", "true") // emails are printed, and inbox() reads them
+	log.SetOutput(&mail)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 	middleware.InitJWT()
 	workers.InitAsynqClient()
 	workers.InitRedisClient()
@@ -87,6 +92,49 @@ func signUp(t *testing.T, r http.Handler) (orgID, token, email string) {
 	return out["org_id"].(string), out["token"].(string), email
 }
 
+// mail collects what the mock email sender prints.
+var mail safeBuffer
+
+type safeBuffer struct {
+	sync.Mutex
+	b bytes.Buffer
+}
+
+func (s *safeBuffer) Write(p []byte) (int, error) { s.Lock(); defer s.Unlock(); return s.b.Write(p) }
+func (s *safeBuffer) String() string              { s.Lock(); defer s.Unlock(); return s.b.String() }
+
+// inbox waits for the nth message to an address (sending is in the background).
+func inbox(t *testing.T, email string, nth int) string {
+	t.Helper()
+	var got []string
+	require.Eventually(t, func() bool {
+		got = nil
+		for _, m := range strings.Split(mail.String(), "MOCK EMAIL to ")[1:] {
+			if strings.HasPrefix(m, fmt.Sprintf("%q", email)) {
+				got = append(got, m)
+			}
+		}
+		return len(got) >= nth
+	}, 5*time.Second, 10*time.Millisecond, "no message %d to %s", nth, email)
+	return got[nth-1]
+}
+
+var sixDigits = regexp.MustCompile(`code is (\d{6})`)
+
+func confirm(t *testing.T, r http.Handler, token, code string) (int, map[string]any) {
+	t.Helper()
+	return call(t, r, "POST", "/api/v1/onboarding/confirm-email", token, gin.H{"code": code})
+}
+
+// confirmedSignUp is signUp plus the emailed code.
+func confirmedSignUp(t *testing.T, r http.Handler) (orgID, token, email string) {
+	t.Helper()
+	orgID, token, email = signUp(t, r)
+	code, out := confirm(t, r, token, sixDigits.FindStringSubmatch(inbox(t, email, 1))[1])
+	require.Equal(t, 200, code, "%v", out)
+	return orgID, token, email
+}
+
 func details() gin.H {
 	return gin.H{"legal_name": "Mama Put Foods Ltd", "registration_type": "company", "registration_number": "rc 123-4567",
 		"address": "12 Allen Avenue, Ikeja", "owner_name": "Ada Bello", "owner_phone": "+2348012345678"}
@@ -112,14 +160,6 @@ func TestSignUp_ShortFormSignsInStraightAway(t *testing.T) {
 	require.Equal(t, 200, code)
 	assert.Equal(t, orgID, out["org_id"])
 	assert.Equal(t, false, out["must_change_password"])
-
-	// Same email, different case: refused, and no orphan organization left.
-	name := "Orphan " + uuid.NewString()
-	code, _ = call(t, r, "POST", "/api/v1/auth/signup", "", gin.H{"business_name": name, "email": strings.ToUpper(email), "password": goodPassword})
-	assert.Equal(t, http.StatusConflict, code)
-	var n int64
-	require.NoError(t, models.DB.Model(&models.Organization{}).Where("name = ?", name).Count(&n).Error)
-	assert.Zero(t, n)
 
 	for _, bad := range []gin.H{
 		{"business_name": "X", "email": "a@example.com", "password": goodPassword},
@@ -195,7 +235,7 @@ func TestVerificationGate_WorkerAdvance(t *testing.T) {
 
 func TestOnboarding_SubmitReviewUnlock(t *testing.T) {
 	r := realRouter(t)
-	orgID, token, _ := signUp(t, r)
+	orgID, token, _ := confirmedSignUp(t, r)
 	staff := func() (int, map[string]any) { return call(t, r, "POST", "/api/v1/employees/", token, gin.H{}) }
 
 	for field, bad := range map[string]string{"registration_number": "abc", "registration_type": "verified", "owner_phone": "0801", "address": "x", "legal_name": " ", "owner_name": "A"} {
@@ -272,7 +312,7 @@ func TestVerification_ExistingAndOperatorMadeBusinessesStayOpen(t *testing.T) {
 
 func TestVerification_OneBusinessCannotReadAnothers(t *testing.T) {
 	r := realRouter(t)
-	a, token, _ := signUp(t, r)
+	a, token, _ := confirmedSignUp(t, r)
 	b, _, _ := signUp(t, r)
 	code, _ := call(t, r, "POST", "/api/v1/onboarding/", token, details())
 	require.Equal(t, 202, code)
@@ -281,4 +321,108 @@ func TestVerification_OneBusinessCannotReadAnothers(t *testing.T) {
 		return tx.Model(&models.BusinessVerification{}).Where("organization_id = ?", a).Count(&n).Error
 	}))
 	assert.Zero(t, n)
+}
+
+// A stranger must not learn from any answer whether an email has an account,
+// must not be able to hold someone else's email, and must not get in with it.
+func TestSignUp_ExistingEmailIsNotRevealedOrTaken(t *testing.T) {
+	r := realRouter(t)
+	realOrg, _, email := confirmedSignUp(t, r)
+
+	const otherPassword = "a-different-password-2"
+	shape := func(address string) (string, string, []string) {
+		code, out := call(t, r, "POST", "/api/v1/auth/signup", "", gin.H{"business_name": "Copy", "email": address, "password": otherPassword})
+		require.Equal(t, http.StatusCreated, code)
+		keys := make([]string, 0, len(out))
+		for k := range out {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		return out["org_id"].(string), out["token"].(string), keys
+	}
+	fresh := "new-" + uuid.NewString()[:8] + "@example.com"
+	freshOrg, freshToken, freshKeys := shape(fresh)
+	copyOrg, copyToken, copyKeys := shape(strings.ToUpper(email))
+	assert.Equal(t, freshKeys, copyKeys)
+	assert.NotEqual(t, realOrg, copyOrg)
+
+	// Every later step answers the same for both.
+	for _, step := range []func(token string) (int, map[string]any){
+		func(tk string) (int, map[string]any) { return confirm(t, r, tk, "000000") },
+		func(tk string) (int, map[string]any) {
+			return call(t, r, "POST", "/api/v1/onboarding/email-code", tk, gin.H{})
+		},
+		func(tk string) (int, map[string]any) { return call(t, r, "POST", "/api/v1/onboarding/", tk, details()) },
+	} {
+		c1, o1 := step(freshToken)
+		c2, o2 := step(copyToken)
+		assert.Equal(t, c1, c2)
+		assert.Equal(t, o1, o2)
+		assert.GreaterOrEqual(t, c1, 400)
+	}
+	for address, org := range map[string]string{fresh: freshOrg, email: copyOrg} {
+		code, out := call(t, r, "POST", "/api/v1/auth/login", "", gin.H{"email": address, "password": otherPassword})
+		require.Equal(t, 200, code)
+		assert.Equal(t, org, out["org_id"])
+	}
+
+	// Only the real owner's inbox says so, with no code in it.
+	notice := inbox(t, email, 2)
+	assert.Contains(t, notice, "already have")
+	assert.NotRegexp(t, `\d{6}`, notice[len(email):])
+	assert.NotContains(t, notice, "Copy", "a stranger's words must not go out under our name")
+
+	// And the real owner still signs in to their own business.
+	code, out := call(t, r, "POST", "/api/v1/auth/login", "", gin.H{"email": email, "password": goodPassword})
+	require.Equal(t, 200, code)
+	assert.Equal(t, realOrg, out["org_id"])
+}
+
+func TestConfirmEmail_SquatterCannotKeepTheOwnerOut(t *testing.T) {
+	r := realRouter(t)
+	_, squatter, email := signUp(t, r)
+	squatterCode := sixDigits.FindStringSubmatch(inbox(t, email, 1))[1]
+
+	code, out := call(t, r, "POST", "/api/v1/auth/signup", "", gin.H{"business_name": "Real", "email": email, "password": goodPassword})
+	require.Equal(t, 201, code)
+	owner, ownerOrg := out["token"].(string), out["org_id"]
+	ownerCode := sixDigits.FindStringSubmatch(inbox(t, email, 2))[1]
+
+	if ownerCode != squatterCode {
+		code, _ = confirm(t, r, squatter, ownerCode)
+		assert.Equal(t, 400, code, "a code works only in the session it was sent for")
+	}
+	code, _ = confirm(t, r, owner, ownerCode)
+	require.Equal(t, 200, code)
+	code, _ = confirm(t, r, owner, ownerCode)
+	assert.Equal(t, 400, code, "a code works once")
+	code, _ = confirm(t, r, squatter, squatterCode)
+	assert.Equal(t, 409, code, "one confirmed account per email")
+	code, out = call(t, r, "POST", "/api/v1/auth/login", "", gin.H{"email": email, "password": goodPassword})
+	require.Equal(t, 200, code)
+	assert.Equal(t, ownerOrg, out["org_id"])
+}
+
+func TestConfirmEmail_FewGuessesAndNoApprovalWithoutIt(t *testing.T) {
+	r := realRouter(t)
+	orgID, token, email := signUp(t, r)
+	right := sixDigits.FindStringSubmatch(inbox(t, email, 1))[1]
+	code, out := call(t, r, "POST", "/api/v1/onboarding/", token, details())
+	assert.Equal(t, 403, code)
+	assert.Equal(t, "email_unconfirmed", out["code"])
+
+	wrong := "000000"
+	if right == wrong {
+		wrong = "111111"
+	}
+	for i := 0; i < 5; i++ {
+		code, _ = confirm(t, r, token, wrong)
+		assert.Equal(t, 400, code)
+	}
+	code, _ = confirm(t, r, token, right)
+	assert.Equal(t, 400, code, "five wrong guesses kill the code")
+
+	// Even details that somehow got in cannot be approved.
+	require.NoError(t, models.DB.Exec("UPDATE organizations SET verification_status = 'pending' WHERE id = ?", orgID).Error)
+	assert.ErrorContains(t, review(orgID, "approve", ""), "confirmed their email")
 }

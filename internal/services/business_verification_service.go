@@ -104,7 +104,7 @@ func (d *BusinessDetails) clean() error {
 // Submit sends the details for review. Allowed only before a review starts or
 // after a rejection: what the reviewer is reading must not change under them,
 // and a verified business must not be able to un-verify itself.
-func (s *BusinessVerificationService) Submit(ctx context.Context, orgID string, d BusinessDetails, actor Actor) error {
+func (s *BusinessVerificationService) Submit(ctx context.Context, orgID, userID string, d BusinessDetails, actor Actor) error {
 	if err := d.clean(); err != nil {
 		return err
 	}
@@ -115,6 +115,11 @@ func (s *BusinessVerificationService) Submit(ctx context.Context, orgID string, 
 		}
 		if before != models.VerificationUnverified && before != models.VerificationRejected {
 			return ErrVerificationNotOpen
+		}
+		if n, err := confirmedEmails(tx.Where("id = ?", userID), orgID); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrEmailNotConfirmed
 		}
 		row := models.BusinessVerification{OrganizationID: orgID, LegalName: d.LegalName,
 			RegistrationType: d.RegistrationType, RegistrationNumber: d.RegistrationNumber,
@@ -163,6 +168,13 @@ func (s *BusinessVerificationService) Review(ctx context.Context, orgID, decisio
 		if before != models.VerificationPending && (next != models.VerificationRejected || before != models.VerificationVerified) {
 			return fmt.Errorf("%w: organization is %s", ErrInvalidVerification, before)
 		}
+		if next == models.VerificationVerified {
+			if n, err := confirmedEmails(tx, orgID); err != nil {
+				return err
+			} else if n == 0 {
+				return fmt.Errorf("%w: nobody at this business has confirmed their email", ErrInvalidVerification)
+			}
+		}
 		// An organization we created by hand has no row to update; that is fine.
 		if err := tx.Model(&models.BusinessVerification{}).Where("organization_id = ?", orgID).Updates(map[string]any{
 			"reviewed_by": reviewer, "reviewed_at": time.Now(), "review_note": note}).Error; err != nil {
@@ -171,6 +183,11 @@ func (s *BusinessVerificationService) Review(ctx context.Context, orgID, decisio
 		return setStatus(tx, orgID, before, next, Actor{Name: reviewer})
 	})
 	return next, err
+}
+
+func confirmedEmails(tx *gorm.DB, orgID string) (n int64, err error) {
+	err = tx.Model(&models.EmployerUser{}).Where("organization_id = ? AND is_active AND email_confirmed_at IS NOT NULL", orgID).Count(&n).Error
+	return n, err
 }
 
 func lockStatus(tx *gorm.DB, orgID string) (models.VerificationStatus, error) {

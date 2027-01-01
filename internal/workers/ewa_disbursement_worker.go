@@ -68,6 +68,9 @@ func (h *EWADisbursementHandler) ProcessEWADisbursementTask(ctx context.Context,
 		if advance.ProviderReference != nil || advance.Status != models.AdvanceApproved {
 			return errNotSubmittable
 		}
+		if err := models.RequireVerifiedTx(tx, orgID); err != nil {
+			return err
+		}
 		var err error
 		currency, err = models.OrgCurrencyTx(tx, orgID)
 		if err != nil {
@@ -78,6 +81,14 @@ func (h *EWADisbursementHandler) ProcessEWADisbursementTask(ctx context.Context,
 	if errors.Is(err, errNotSubmittable) {
 		observability.WorkerTasksTotal.WithLabelValues(TypeDisburseEWAAdvance, "success").Inc()
 		return nil
+	}
+	if errors.Is(err, models.ErrBusinessNotVerified) {
+		// Held, not cancelled: an earlier attempt may have reached the bank, and
+		// reversing money that did move is worse than waiting. Asynq tries again
+		// later, so a business approved again in time is paid by itself.
+		observability.WorkerTasksTotal.WithLabelValues(TypeDisburseEWAAdvance, "held_unverified").Inc()
+		log.Printf("CRITICAL: EWA advance %s held: organization %s is not verified", advanceID, orgID)
+		return fmt.Errorf("ewa advance %s: %w", advanceID, err)
 	}
 	if err != nil {
 		observability.WorkerTasksTotal.WithLabelValues(TypeDisburseEWAAdvance, "error").Inc()

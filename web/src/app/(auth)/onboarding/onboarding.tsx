@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,7 +12,7 @@ import { InlineError, Skeleton } from "@/components/ui/card";
 import { FieldError, SelectField, TextField } from "@/components/ui/field";
 import { Modal, ModalIcon } from "@/components/ui/modal";
 import { Words } from "@/components/ui/motion";
-import { type Onboarding as Status, useOnboarding, useSubmitOnboarding } from "@/hooks/onboarding";
+import { type Onboarding as Status, useConfirmEmail, useOnboarding, useSendEmailCode, useSubmitOnboarding } from "@/hooks/onboarding";
 import { ApiError } from "@/lib/api";
 import { type OnboardingValues, onboardingSchema, REGISTRATION } from "@/lib/schemas/onboarding";
 import { useSession } from "@/stores/auth";
@@ -34,6 +35,7 @@ export function Onboarding() {
   }, [ready, session, verified, router]);
 
   if (!ready || !session || verified) return null;
+  const mustConfirm = session.role === "admin" && data?.email_confirmed === false;
   const canFill = session.role === "admin" && data && data.status !== "pending";
 
   return (
@@ -42,6 +44,8 @@ export function Onboarding() {
         <Skeleton className="h-64 w-full" />
       ) : isError ? (
         <InlineError message="We couldn't load your set-up." onRetry={() => void refetch()} />
+      ) : mustConfirm ? (
+        <ConfirmEmail email={data.email ?? "your email"} />
       ) : canFill ? (
         <DetailsForm start={data} />
       ) : (
@@ -55,11 +59,67 @@ export function Onboarding() {
   );
 }
 
+function ConfirmEmail({ email }: { email: string }) {
+  const confirm = useConfirmEmail();
+  const resend = useSendEmailCode();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string>();
+
+  const said = (e: unknown, messages: Record<number, string>) =>
+    (e instanceof ApiError && (messages[e.status] ?? (e.status === 0 ? e.message : undefined))) || "Something went wrong on our side. Please try again.";
+
+  return (
+    <>
+      <Words as="h1" className={AUTH_TITLE} text="Check your email" />
+      <p className="mt-3 break-words text-base font-light leading-relaxed text-body">
+        We sent a message to <strong className="font-semibold text-dark">{email}</strong>. Type the 6-digit code from it here.
+      </p>
+      <form
+        noValidate
+        className="mt-8 space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!/^\d{6}$/.test(code)) return setError("Enter the 6 digits from the email");
+          setError(undefined);
+          confirm.mutate(code, {
+            onError: (err) =>
+              setError(said(err, {
+                400: "That code is wrong or has expired. Check it, or ask for a new one.",
+                409: "This email already has an account. Sign in to that one.",
+                429: "Too many tries. Wait a minute and try again.",
+              })),
+          });
+        }}
+      >
+        <TextField
+          label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} error={error}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        />
+        <Button type="submit" loading={confirm.isPending}>Confirm my email</Button>
+      </form>
+      <Button
+        variant="ghost" className="mt-4" loading={resend.isPending}
+        onClick={() => {
+          setError(undefined);
+          resend.mutate(undefined, {
+            onError: (e) => setError(said(e, { 429: "Wait a minute before asking for another code.", 503: "We cannot send email right now. Please try again later." })),
+          });
+        }}
+      >
+        Send it again
+      </Button>
+      <p role="status" className="text-center text-sm font-semibold text-dark empty:hidden">{resend.isSuccess && !error ? "Sent. Check your spam folder too." : ""}</p>
+      <SkipForNow />
+      <p className="mt-4 text-sm text-body">
+        Wrong email? <Link href="/sign-up" className="font-semibold text-brand-dark underline">Start again</Link>
+      </p>
+    </>
+  );
+}
+
 function DetailsForm({ start }: { start: Status }) {
-  const router = useRouter();
   const submit = useSubmitOnboarding();
   const [page, setPage] = useState<1 | 2>(1);
-  const [skipping, setSkipping] = useState(false);
   const d = start.details;
   const { register, handleSubmit, trigger, setError, control, formState: { errors } } = useForm<OnboardingValues>({
     resolver: zodResolver(onboardingSchema),
@@ -130,6 +190,17 @@ function DetailsForm({ start }: { start: Status }) {
         )}
       </form>
 
+      <SkipForNow />
+    </>
+  );
+}
+
+/** Lets them look around first, after saying what stays locked. */
+function SkipForNow() {
+  const router = useRouter();
+  const [skipping, setSkipping] = useState(false);
+  return (
+    <>
       <Button variant="ghost" className="mt-4" onClick={() => setSkipping(true)}>Skip for now</Button>
 
       <Modal

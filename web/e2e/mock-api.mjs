@@ -43,15 +43,20 @@ http.createServer((req, res) => {
       return send(req, res, 200, { message: "password changed", token: "good2" });
     }
     if (url === "/api/v1/auth/signup") {
-      if (body.email === "taken@example.com") return send(req, res, 409, { error: "an account with that email already exists" });
-      Object.assign(state, { verification: "unverified", businessName: body.business_name, role: "admin", mustChange: false });
+      Object.assign(state, { email: body.email, emailConfirmed: false, verification: "unverified", businessName: body.business_name, role: "admin", mustChange: false });
       return send(req, res, 201, { token: "good-new", expires_in: "8h", org_id: "ORG-2", user_id: "U-9", role: "admin", must_change_password: false });
     }
     // Test-only: what the review-business command does on the real server.
     if (url === "/test/review") { Object.assign(state, body); return send(req, res, 200, {}); }
     if (!authed) return send(req, res, 401, { error: "unauthorized" });
+    if (url === "/api/v1/onboarding/email-code") return send(req, res, 202, { message: "check your email" });
+    if (url === "/api/v1/onboarding/confirm-email") {
+      if (body.code !== "123456") return send(req, res, 400, { error: "that code is wrong or has expired" });
+      state.emailConfirmed = true;
+      return send(req, res, 200, { email_confirmed: true });
+    }
     if (url === "/api/v1/onboarding/") {
-      if (req.method === "GET") return send(req, res, 200, { status: state.verification, business_name: state.businessName, ...(state.verification === "rejected" ? { review_note: state.note, details: state.details } : {}) });
+      if (req.method === "GET") return send(req, res, 200, { status: state.verification, business_name: state.businessName, email: state.email, email_confirmed: state.emailConfirmed ?? true, ...(state.verification === "rejected" ? { review_note: state.note, details: state.details } : {}) });
       if (!/^\+234\d{10}$/.test(body.owner_phone ?? "")) return send(req, res, 400, { error: "phone must be in international format, e.g. +2348012345678" });
       Object.assign(state, { verification: "pending", details: body });
       return send(req, res, 202, { status: "pending" });

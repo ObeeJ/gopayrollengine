@@ -71,6 +71,9 @@ func (h *HardshipGrantDisbursementHandler) ProcessHardshipGrantDisbursementTask(
 		if grant.Status != models.GrantPending {
 			return errGrantNotSubmittable
 		}
+		if err := models.RequireVerifiedTx(tx, orgID); err != nil {
+			return err
+		}
 		var err error
 		if currency, err = models.OrgCurrencyTx(tx, orgID); err != nil {
 			return err
@@ -79,6 +82,14 @@ func (h *HardshipGrantDisbursementHandler) ProcessHardshipGrantDisbursementTask(
 	})
 	if errors.Is(err, errGrantNotSubmittable) {
 		return nil
+	}
+	if errors.Is(err, models.ErrBusinessNotVerified) {
+		// Held, not cancelled: an earlier attempt may have reached the bank, and
+		// reversing money that did move is worse than waiting. Asynq tries again
+		// later, so a business approved again in time is paid by itself.
+		observability.WorkerTasksTotal.WithLabelValues(TypeDisburseGrant, "held_unverified").Inc()
+		log.Printf("CRITICAL: hardship grant %s held: organization %s is not verified", grantID, orgID)
+		return fmt.Errorf("grant %s: %w", grantID, err)
 	}
 	if err != nil {
 		observability.WorkerTasksTotal.WithLabelValues(TypeDisburseGrant, "error").Inc()

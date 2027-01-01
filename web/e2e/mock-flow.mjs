@@ -238,18 +238,15 @@ t.check("sign-up asks only three things", (await b.locator("form input").count()
 await b.getByRole("button", { name: "Create my account" }).click();
 t.check("empty sign-up says what is missing", (await b.getByText("Enter your business name").count()) === 1 && (await b.getByText("Use at least 12 characters").count()) === 1);
 await b.getByLabel("Business name").fill("Mama Put");
-await b.getByLabel("Email").fill("taken@example.com");
+await b.getByLabel("Email").fill("mama@example.com");
 await b.getByLabel("Choose a password").fill("a-long-enough-password");
 await b.screenshot({ path: `${SHOTS}/signup.png` });
 await b.getByRole("button", { name: "Create my account" }).click();
-await b.getByText("This email already has an account").waitFor();
-bErrs.length = 0; // the browser logs the 409 above, which is the point of that check
-await b.getByLabel("Email").fill("mama@example.com");
-await b.getByRole("button", { name: "Create my account" }).click();
 await b.waitForURL("**/onboarding");
-await b.getByRole("heading", { name: "About your business" }).waitFor();
-t.check("signed in straight away, set-up offered next with the name filled in", (await b.getByLabel("Registered business name").inputValue()) === "Mama Put");
-await b.screenshot({ path: `${SHOTS}/onboarding-1.png` });
+await b.getByRole("heading", { name: "Check your email" }).waitFor();
+t.check("signed in straight away, then asked for the emailed code", (await b.getByText("mama@example.com").count()) === 1);
+await b.waitForTimeout(600);
+await b.screenshot({ path: `${SHOTS}/confirm-email.png` });
 await b.getByRole("button", { name: "Skip for now" }).click();
 await b.getByRole("dialog").getByText("You will still need to do this later").waitFor();
 await b.waitForTimeout(500);
@@ -280,6 +277,20 @@ for (const path of ["/overview", "/policy", "/payroll", "/insights", "/staff/new
   if (w360 > 360) wide.push(`${path} ${w360}px`);
 }
 t.check("locked pages and set-up fit a 360px phone", wide.length === 0, wide.join(", "));
+await b.screenshot({ path: `${SHOTS}/confirm-email-phone.png` });
+await b.getByRole("button", { name: "Send it again" }).click();
+await b.getByText("Sent. Check your spam folder too.").waitFor();
+await b.getByLabel("6-digit code").fill("12 34");
+await b.getByRole("button", { name: "Confirm my email" }).click();
+await b.getByText("Enter the 6 digits from the email").waitFor();
+await b.getByLabel("6-digit code").fill("999999");
+await b.getByRole("button", { name: "Confirm my email" }).click();
+await b.getByText("That code is wrong or has expired").waitFor();
+await b.getByLabel("6-digit code").fill("123456");
+await b.getByRole("button", { name: "Confirm my email" }).click();
+await b.getByRole("heading", { name: "About your business" }).waitFor();
+t.check("a wrong code is refused, the right one opens set-up with the name filled in", (await b.getByLabel("Registered business name").inputValue()) === "Mama Put");
+t.check("set-up fits a 360px phone after the code", (await b.evaluate(() => document.documentElement.scrollWidth)) <= 360);
 await b.screenshot({ path: `${SHOTS}/onboarding-phone.png` });
 await b.getByLabel("How is it registered?").selectOption("company");
 await b.getByLabel("Business address").fill("12 Allen Avenue, Ikeja");

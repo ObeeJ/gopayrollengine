@@ -382,12 +382,13 @@ APP_MODE=review-business ORG_ID=ORG-1234abcd DECISION=approve REVIEWER=ada ./pay
 APP_MODE=review-business ORG_ID=ORG-1234abcd DECISION=reject REVIEWER=ada NOTE="The CAC number belongs to another name" ./payroll
 ```
 
-`reject` also locks a verified business again, at once. The business sees `NOTE`.
+`reject` also locks a verified business again, at once, including payouts already waiting in the queue: each worker checks again before it calls a bank. Advances and grants are held and retried for a while; a payroll becomes `failed` with nothing sent, and can be retried after approval. The business sees `NOTE`.
 
 | Method | Path | Description |
 |:---|:---|:---|
 | `POST` | `/api/v1/auth/login` | Employer login — `{email, password}` for a named person (preferred) or `{org_id, password}` for the legacy shared org password. 5 attempts/min per IP |
-| `POST` | `/api/v1/auth/signup` | Public: `{business_name, email, password}` opens an unverified business and signs its first admin in. Rate limited like login |
+| `POST` | `/api/v1/auth/signup` | Public: `{business_name, email, password}` opens an unverified business and signs its first admin in. Always answers the same, even if the email already has an account; only that inbox is told. Rate limited like login |
+| `POST` | `/api/v1/onboarding/email-code`, `/api/v1/onboarding/confirm-email` | Send the 6-digit code again / confirm the email with `{code}`. Needed before the business details can be sent. Uses ZeptoMail: `ZEPTOMAIL_TOKEN` + `MAIL_FROM` |
 | `GET/POST` | `/api/v1/onboarding/` | Verification status / admin sends the business details for review |
 | `POST` | `/api/v1/auth/password` | A person changes their own password. A session started with a temporary password can do nothing else until this succeeds |
 | `GET/POST` | `/api/v1/users/` | Admin: list the organisation's people / add one (role `admin`, `viewer` or `compliance`). The one-time temporary password is returned once |

@@ -42,10 +42,25 @@ func (h *PayrollHandler) ProcessPayrollTask(ctx context.Context, t *asynq.Task) 
 	var payroll models.Payroll
 	var employees []models.Employee
 	var sendable []models.PayrollItem
+	held := false
 
 	if err := models.WithOrgScope(ctx, orgID, func(tx *gorm.DB) error {
 		if err := tx.Preload("Items").First(&payroll, "id = ?", payrollID).Error; err != nil {
 			return err
+		}
+
+		// Nothing has been sent yet on this attempt, so stopping here is clean: a
+		// waiting batch becomes 'failed' with its items still pending, which the
+		// admin's own "try again" resumes once the business is verified.
+		if err := models.RequireVerifiedTx(tx, orgID); err != nil {
+			if !errors.Is(err, models.ErrBusinessNotVerified) {
+				return err
+			}
+			held = true
+			if payroll.Status != models.PayrollPending {
+				return nil
+			}
+			return models.TransitionStatus(tx, &payroll, models.PayrollPending, models.PayrollFailed)
 		}
 
 		// Only items that have NOT reached a terminal state may be submitted. The
@@ -153,6 +168,12 @@ func (h *PayrollHandler) ProcessPayrollTask(ctx context.Context, t *asynq.Task) 
 	}); err != nil {
 		observability.WorkerTasksTotal.WithLabelValues(TypeProcessPayroll, "error").Inc()
 		return err
+	}
+
+	if held {
+		observability.WorkerTasksTotal.WithLabelValues(TypeProcessPayroll, "held_unverified").Inc()
+		log.Printf("CRITICAL: payroll %s not sent: organization %s is not verified", payrollID, orgID)
+		return fmt.Errorf("payroll %s: %w: %w", payrollID, models.ErrBusinessNotVerified, asynq.SkipRetry)
 	}
 
 	// Nothing left to disburse — resolve the batch here; no webhook will ever arrive.

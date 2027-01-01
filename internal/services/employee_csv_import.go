@@ -82,7 +82,8 @@ func ParseEmployeeCSV(raw string, currency money.Currency) ([]ParsedCSVEmployee,
 	_, hasHr := cols["hourly_rate"]
 	_, hasHrKobo := cols["hourly_rate_kobo"]
 
-	if !hasName || !hasEmail || !hasAcct || !hasBank || !(hasSalNaira || hasSal || hasSalKobo || hasHrNaira || hasHr || hasHrKobo) {
+	hasPay := hasSalNaira || hasSal || hasSalKobo || hasHrNaira || hasHr || hasHrKobo
+	if !hasName || !hasEmail || !hasAcct || !hasBank || !hasPay {
 		return nil, nil, ErrMissingCSVColumns
 	}
 
@@ -196,7 +197,8 @@ func ParseEmployeeCSV(raw string, currency money.Currency) ([]ParsedCSVEmployee,
 		}
 
 		var salaryKobo, hourlyKobo money.Kobo
-		if wageType == models.WageSalaried {
+		switch wageType {
+		case models.WageSalaried:
 			if rawKobo := get(rec, "salary_kobo"); rawKobo != "" {
 				k, perr := parseWholeKobo(rawKobo)
 				if perr != nil || !k.IsPositive() {
@@ -212,7 +214,7 @@ func ParseEmployeeCSV(raw string, currency money.Currency) ([]ParsedCSVEmployee,
 					salaryKobo = k
 				}
 			}
-		} else if wageType == models.WageHourly {
+		case models.WageHourly:
 			if rawKobo := get(rec, "hourly_rate_kobo"); rawKobo != "" {
 				k, perr := parseWholeKobo(rawKobo)
 				if perr != nil || !k.IsPositive() {

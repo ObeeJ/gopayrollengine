@@ -178,7 +178,7 @@ t.check("expired session: friendly screen, return path and kept-draft notice", d
 const phone = await ctx.newPage();
 await phone.setViewportSize({ width: 360, height: 760 });
 const tooWide = [];
-for (const path of ["/", "/overview", "/payroll", "/staff", "/insights", "/policy", "/billing", "/settings"]) {
+for (const path of ["/", "/pricing", "/about", "/contact", "/privacy", "/terms", "/overview", "/payroll", "/staff", "/insights", "/policy", "/billing", "/settings"]) {
   await phone.goto(BASE + path);
   await phone.locator("h1").first().waitFor();
   await phone.waitForTimeout(700);

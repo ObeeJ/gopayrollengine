@@ -14,7 +14,7 @@ export function Footer() {
   return (
     <footer className="overflow-hidden border-t border-line bg-white">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
-        <div className="grid gap-10 py-14 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:py-20">
+        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] lg:py-20">
           <div>
             <p className="max-w-[16ch] text-3xl font-semibold leading-tight tracking-tight text-dark lg:text-4xl">No worker pays to get paid.</p>
             <MainLink href={START_LINK} className="mt-6">Set up my business</MainLink>
@@ -22,9 +22,18 @@ export function Footer() {
           <nav aria-label="On this page">
             <p className="text-sm text-body">Learn</p>
             <ul className="mt-2">
-              <li><a href="#how" className={LINK}>How it works</a></li>
-              <li><a href="#calculator" className={LINK}>What it costs</a></li>
-              <li><a href="#why" className={LINK}>Free early pay</a></li>
+              <li><Link href="/#how" className={LINK}>How it works</Link></li>
+              <li><Link href="/pricing" className={LINK}>Pricing</Link></li>
+              <li><Link href="/#why" className={LINK}>Free early pay</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Company">
+            <p className="text-sm text-body">Company</p>
+            <ul className="mt-2">
+              <li><Link href="/about" className={LINK}>Our story</Link></li>
+              <li><Link href="/contact" className={LINK}>Contact us</Link></li>
+              <li><Link href="/privacy" className={LINK}>Privacy policy</Link></li>
+              <li><Link href="/terms" className={LINK}>Terms</Link></li>
             </ul>
           </nav>
           <nav aria-label="Log in">
@@ -49,7 +58,7 @@ export function Footer() {
           ))}
         </p>
 
-        <div className="flex flex-col gap-2 border-t border-line pb-24 pt-6 text-sm text-body md:flex-row md:pb-6 md:justify-between">
+        <div className="flex flex-col gap-2 border-t border-line pb-24 pt-6 text-sm text-body md:flex-row md:pb-6 md:pr-20 md:justify-between">
           <p>© 2027 Haytcharr</p>
           <p className="max-w-3xl md:text-right">Names and amounts are examples. Photos by Nappy, not customers. Logos belong to their owners. Voice made with Piper from <a className="underline" href="https://www.openslr.org/109/">Cori Samuel’s LibriVox recordings (Hi-Fi TTS, CC BY 4.0)</a>.</p>
         </div>

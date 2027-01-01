@@ -1,9 +1,11 @@
+import { SiteHeader } from "@/components/site/header";
+import { Faqs } from "@/components/site/faqs";
+import { H2, H3, LEAD, WRAP } from "@/components/site/type";
+import { FAQS } from "@/lib/faqs";
 import { PromiseLine } from "@/components/landing/promise";
-import { SayIt } from "@/components/ui/say-it";
 import { Dictionary } from "@/components/landing/dictionary";
 import { BackToTop } from "@/components/ui/back-to-top";
 import { MainLink } from "@/components/ui/button";
-import Link from "next/link";
 import { CostStrip } from "@/components/landing/cost-strip";
 import { GrassrootsCalculator } from "@/components/landing/grassroots-calculator";
 import { FeeExplorer } from "@/components/landing/fee-explorer";
@@ -13,36 +15,9 @@ import { Reveal, Words } from "@/components/ui/motion";
 import { AddStage, EarlyStage, PayrollStage } from "@/components/landing/stages";
 import { Compare, WhyFree, WorksWith } from "@/components/landing/story";
 import { Workplaces } from "@/components/landing/workplaces";
-import { HomeLogo } from "@/components/ui/logo";
 import { START_LINK } from "@/lib/contact";
 
-const WRAP = "mx-auto max-w-[1440px] px-4 sm:px-6";
-const H2 = "text-4xl font-medium leading-[1.05] tracking-[-0.023em] text-dark sm:text-5xl lg:text-[64px] lg:leading-none";
-const H3 = "text-3xl font-medium leading-[1.05] tracking-[-0.021em] text-dark lg:text-4xl";
-const LEAD = "text-lg leading-snug tracking-[-0.01em] text-body lg:text-xl";
 
-const FAQS = [
-  {
-    q: "I am not good with computers. Can I use this?",
-    a: "Yes. Every screen uses plain words and tells you the next step. If you can send a bank transfer, you can use Haytcharr.",
-  },
-  {
-    q: "Is early pay a loan?",
-    a: "No. Workers can only collect part of the pay they have already earned, at no cost. It is taken off their next salary.",
-  },
-  {
-    q: "Is my money safe?",
-    a: "Your salary money sits in a bank account in your business name. Every payment is recorded, and the app keeps early pay within the legal one-third limit.",
-  },
-  {
-    q: "What if a payment fails?",
-    a: "You will see exactly whose payment failed, and you can send it again. We only charge our fee on money that reached your workers.",
-  },
-  {
-    q: "Do I pay anything in a month with no salaries?",
-    a: "No. There is no monthly subscription. If you pay nobody, you pay us nothing.",
-  },
-] as const;
 
 function Chapter({ tab, title, body, children }: { tab: string; title: string; body: string; children: React.ReactNode }) {
   return (
@@ -72,27 +47,7 @@ export default function LandingPage() {
   return (
     <div className="landing min-h-screen bg-white text-ink">
       <div className="read-progress" aria-hidden="true" />
-      <header className="sticky top-0 z-40 h-16 bg-white">
-        <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[1fr_auto] items-center px-4 sm:px-6 lg:grid-cols-3">
-          <div className="flex items-center gap-1">
-            <HomeLogo />
-            <SayIt compact />
-          </div>
-          <nav aria-label="Primary" className="hidden items-center justify-center gap-7 text-sm text-dark lg:flex">
-            <a href="#how" className="sweep">How it works</a>
-            <a href="#calculator" className="sweep">What it costs</a>
-            <a href="#why" className="sweep">Free early pay</a>
-          </nav>
-          <div className="flex items-center gap-5 justify-self-end text-sm text-dark">
-            <Link href="/worker/sign-in" className="hidden sweep sm:inline">
-              Worker login
-            </Link>
-            <Link href="/sign-in" className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-dark/25 px-4 hover:bg-brand-soft">
-              Business login
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         <Hero />
@@ -171,17 +126,10 @@ export default function LandingPage() {
           <WhyFree />
         </section>
 
-        <section className={`${WRAP} pb-20 lg:pb-32`}>
+        <section id="questions" className={`${WRAP} pb-20 lg:pb-32`}>
           <div className="grid gap-8 border-t border-dark pt-6 lg:grid-cols-2">
             <Words className={H2} text="Fair questions" />
-            <Reveal kind="stagger">
-              {FAQS.map((item) => (
-                <details key={item.q} className="border-b border-dark py-5 first:pt-0 lg:first:pt-3">
-                  <summary className="flex cursor-pointer justify-between gap-4 text-lg font-medium text-dark lg:text-xl">{item.q}</summary>
-                  <p className="mt-3 max-w-xl text-base leading-relaxed text-body">{item.a}</p>
-                </details>
-              ))}
-            </Reveal>
+            <Faqs items={FAQS} />
           </div>
         </section>
 

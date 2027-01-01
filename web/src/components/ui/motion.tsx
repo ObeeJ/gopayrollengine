@@ -161,10 +161,10 @@ export function useSteps(running: boolean, steps: number, ms: number) {
 }
 
 /** A heading whose words spring up one after another as it scrolls into view. */
-export function Words({ text, className = "" }: { text: string; className?: string }) {
+export function Words({ text, className = "", as: Tag = "h2" }: { text: string; className?: string; as?: "h1" | "h2" }) {
   const [ref, seen] = useSeen<HTMLHeadingElement>(0.4);
   return (
-    <h2 ref={ref} data-words data-seen={seen || undefined} className={className}>
+    <Tag ref={ref} data-words data-seen={seen || undefined} className={className}>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {text.split(" ").map((word, i) => (
@@ -173,7 +173,7 @@ export function Words({ text, className = "" }: { text: string; className?: stri
           </span>
         ))}
       </span>
-    </h2>
+    </Tag>
   );
 }
 

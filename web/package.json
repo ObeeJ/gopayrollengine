@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -p 4041",
     "build": "next build",
+    "build:cloudflare": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "start": "wrangler dev --port 4041",
     "lint": "eslint",
     "test": "jest",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/wrangler@4.142.0/config-schema.json",
-  // Published only by .github/workflows/web.yml when main changes.
+  // Published by Cloudflare itself (Workers Builds) when main changes. The name must match the dashboard.
   "name": "haytcharr",
   "compatibility_date": "2026-09-26",
   "workers_dev": true,

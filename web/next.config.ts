@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // No server work: built as plain files for Cloudflare. Response headers are in public/_headers.
   output: "export",
+  // Plain files have no server to resize photos, so the page must link to them directly.
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

@@ -62,23 +62,23 @@ func TestBillingStatement_CountsOnlyConfirmedPayoutsInMonthForThisOrg(t *testing
 	assert.Equal(t, "2026-11", st.Month)
 	assert.Equal(t, money.FromNaira(7_000_000), st.Payroll.VolumeKobo, "only the two confirmed in-month payouts")
 	assert.Equal(t, 2, st.Payroll.Payouts)
-	// ₦5M × 3.5% + ₦2M × 3% = 175,000 + 60,000
-	assert.Equal(t, money.FromNaira(235_000), st.Payroll.FeeKobo)
+	// ₦5M × 1.2% + ₦2M × 0.95% = 60,000 + 19,000
+	assert.Equal(t, money.FromNaira(79_000), st.Payroll.FeeKobo)
 	assert.Equal(t, money.FromNaira(125_000), st.Advances.VolumeKobo, "disbursed + settled, not declined")
 	assert.Equal(t, money.FromNaira(1_250), st.Advances.FeeKobo)
-	assert.Equal(t, money.FromNaira(236_250), st.TotalFeeKobo)
+	assert.Equal(t, money.FromNaira(80_250), st.TotalFeeKobo)
 	assert.Equal(t, money.Kobo(2*2500), st.TransferFeesAbsorbedKobo, "2 payouts × ₦25 absorbed by us")
 	require.NotNil(t, st.NextTier)
-	assert.Equal(t, money.FromNaira(3_000_000), st.NextTier.RemainingKobo)
-	assert.EqualValues(t, 250, st.NextTier.RateBps)
+	assert.Equal(t, money.FromNaira(13_000_000), st.NextTier.RemainingKobo)
+	assert.EqualValues(t, 75, st.NextTier.RateBps)
 
-	// A quote on top of this month's volume uses the cheaper band for the part past ₦10M.
+	// A quote on top of this month's volume starts in the band that volume has reached.
 	q, err := svc.Quote(context.Background(), orgID, money.FromNaira(5_000_000), now)
 	require.NoError(t, err)
-	// ₦3M at 3% + ₦2M at 2.5% = 90,000 + 50,000
-	assert.Equal(t, money.FromNaira(140_000), q.FeeKobo)
+	// ₦5M, all of it between ₦7M and ₦12M, at 0.95%
+	assert.Equal(t, money.FromNaira(47_500), q.FeeKobo)
 	assert.Equal(t, money.FromNaira(7_000_000), q.MonthToDateKobo)
-	assert.Equal(t, money.FromNaira(5_140_000), q.TotalDebitKobo)
+	assert.Equal(t, money.FromNaira(5_047_500), q.TotalDebitKobo)
 
 	// The other tenant's ₦50M and last month's ₦9M never leaked in; ask for last month explicitly.
 	prev, err := svc.Statement(context.Background(), orgID, "2026-10", now)

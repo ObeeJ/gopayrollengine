@@ -59,24 +59,23 @@ func (s *EmployerUserService) Authenticate(ctx context.Context, email, password 
 	if err != nil {
 		return nil, err
 	}
-	// Always two comparisons, so the time taken does not tell how many
-	// accounts use the email. The confirmed one wins.
-	var found [2]bool
-	for i := range found {
+	// Always the same number of comparisons, so the time taken does not tell
+	// how many accounts use the email. The first match wins.
+	found := -1
+	for i := range maxLoginRows {
 		hash := dummyUserHash
 		if i < len(rows) {
 			hash = []byte(rows[i].PasswordHash)
 		}
 		match := bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
-		found[i] = match && i < len(rows) && rows[i].IsActive
+		if found < 0 && match && i < len(rows) && rows[i].IsActive {
+			found = i
+		}
 	}
-	if !found[0] && !found[1] {
+	if found < 0 {
 		return nil, ErrEmployerUserNotFound
 	}
-	u := rows[0]
-	if !found[0] {
-		u = rows[1]
-	}
+	u := rows[found]
 	var org models.Organization
 	if err := models.DB.WithContext(ctx).Select("id, is_active, is_d2c").First(&org, "id = ?", u.OrganizationID).Error; err != nil {
 		return nil, ErrEmployerUserNotFound
@@ -91,11 +90,16 @@ func (s *EmployerUserService) Authenticate(ctx context.Context, email, password 
 	return &u, nil
 }
 
-// findForLogin returns at most two rows, the confirmed person first.
+// maxLoginRows is the most find_employer_user_for_login returns (migration 000038).
+const maxLoginRows = 4
+
+// findForLogin returns the confirmed person first, then unconfirmed sign-ups,
+// newest first. Older ones are included so that a stranger signing up with the
+// same email later cannot lock the first person out.
 func findForLogin(ctx context.Context, email string) ([]models.EmployerUser, error) {
 	var rows []models.EmployerUser
-	err := models.DB.WithContext(ctx).Raw("SELECT * FROM find_employer_user_for_login(?) ORDER BY email_confirmed_at IS NULL LIMIT 2",
-		strings.TrimSpace(email)).Scan(&rows).Error
+	err := models.DB.WithContext(ctx).Raw("SELECT * FROM find_employer_user_for_login(?) ORDER BY email_confirmed_at IS NULL, created_at DESC, id LIMIT ?",
+		strings.TrimSpace(email), maxLoginRows).Scan(&rows).Error
 	return rows, err
 }
 

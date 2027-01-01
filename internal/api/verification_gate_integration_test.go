@@ -62,14 +62,20 @@ var caller struct {
 
 func call(t *testing.T, r http.Handler, method, path, token string, body any) (int, map[string]any) {
 	t.Helper()
+	// A new address per call: the rate limits are per IP.
+	caller.Lock()
+	caller.n++
+	ip := fmt.Sprintf("10.9.%d.%d", caller.n/250, caller.n%250+1)
+	caller.Unlock()
+	return callFrom(t, r, ip, method, path, token, body)
+}
+
+func callFrom(t *testing.T, r http.Handler, ip, method, path, token string, body any) (int, map[string]any) {
+	t.Helper()
 	b, err := json.Marshal(body)
 	require.NoError(t, err)
 	req := httptest.NewRequest(method, path, bytes.NewReader(b))
-	// A new address per call: the rate limits are per IP and not under test.
-	caller.Lock()
-	caller.n++
-	req.RemoteAddr = fmt.Sprintf("10.9.%d.%d:1000", caller.n/250, caller.n%250+1)
-	caller.Unlock()
+	req.RemoteAddr = ip + ":1000"
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", uuid.NewString())
 	if token != "" {
@@ -425,4 +431,20 @@ func TestConfirmEmail_FewGuessesAndNoApprovalWithoutIt(t *testing.T) {
 	// Even details that somehow got in cannot be approved.
 	require.NoError(t, models.DB.Exec("UPDATE organizations SET verification_status = 'pending' WHERE id = ?", orgID).Error)
 	assert.ErrorContains(t, review(orgID, "approve", ""), "confirmed their email")
+}
+
+// Someone who has not confirmed yet must still get back in after strangers
+// sign up with the same email.
+func TestLogin_LaterSignUpsCannotLockOutTheFirst(t *testing.T) {
+	r := realRouter(t)
+	org, _, email := signUp(t, r)
+	for i := range 6 {
+		code, _ := call(t, r, "POST", "/api/v1/auth/signup", "", gin.H{"business_name": "Copy", "email": email, "password": fmt.Sprintf("strangers-password-%d", i)})
+		require.Equal(t, 201, code)
+	}
+	code, out := call(t, r, "POST", "/api/v1/auth/login", "", gin.H{"email": email, "password": goodPassword})
+	require.Equal(t, 200, code)
+	assert.Equal(t, org, out["org_id"])
+	code, _ = call(t, r, "POST", "/api/v1/auth/login", "", gin.H{"email": email, "password": "nobody-has-this-one"})
+	assert.Equal(t, 401, code)
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"time"
 
 	"go-payroll-engine/internal/models"
@@ -16,7 +17,10 @@ import (
 const (
 	emailCodeTTL       = 15 * time.Minute
 	emailCodeCooldown  = 60 * time.Second
-	maxEmailCodesDaily = 10 // per address, whoever asks
+	maxEmailCodesDaily = 20 // per address, whoever asks
+	// Per address from one connection, so a stranger on one connection cannot
+	// use up the address's emails and keep its owner from getting a code.
+	maxEmailCodesDailyPerSource = 5
 )
 
 var (
@@ -62,7 +66,7 @@ func emailCodeDigest(userID, code string) string {
 // Issue emails userID a code. When the address already belongs to a confirmed
 // account it emails that owner a notice instead, and the caller is told
 // nothing: limits, result and timing are the same either way.
-func (s *EmailCodeService) Issue(ctx context.Context, userID, email string, taken bool) error {
+func (s *EmailCodeService) Issue(ctx context.Context, userID, email, ip string, taken bool) error {
 	if s == nil || s.rdb == nil || s.sender == nil {
 		return ErrEmailUnavailable
 	}
@@ -73,16 +77,14 @@ func (s *EmailCodeService) Issue(ctx context.Context, userID, email string, take
 	if !ok {
 		return ErrEmailRateLimited
 	}
-	daily := "emailcode:daily:" + hex.EncodeToString(models.BlindIndex("email-code-address:"+normalizeEmail(email)))
-	n, err := s.rdb.Incr(ctx, daily).Result()
-	if err != nil {
-		return fmt.Errorf("email code daily cap: %w", err)
+	// The connection's own share is checked first: a refused request must not
+	// eat into what is left for everyone else.
+	address := normalizeEmail(email)
+	if err := s.countDaily(ctx, "email-code-source:"+sourceOf(ip)+":"+address, maxEmailCodesDailyPerSource); err != nil {
+		return err
 	}
-	if n == 1 {
-		s.rdb.Expire(ctx, daily, 24*time.Hour)
-	}
-	if n > maxEmailCodesDaily {
-		return ErrEmailRateLimited
+	if err := s.countDaily(ctx, "email-code-address:"+address, maxEmailCodesDaily); err != nil {
+		return err
 	}
 
 	code, err := generateOTP()
@@ -116,6 +118,36 @@ func (s *EmailCodeService) Issue(ctx context.Context, userID, email string, take
 		}
 	}()
 	return nil
+}
+
+// countDaily counts one email against a 24-hour limit.
+func (s *EmailCodeService) countDaily(ctx context.Context, what string, limit int64) error {
+	key := "emailcode:daily:" + hex.EncodeToString(models.BlindIndex(what))
+	n, err := s.rdb.Incr(ctx, key).Result()
+	if err != nil {
+		return fmt.Errorf("email code daily cap: %w", err)
+	}
+	if n == 1 {
+		s.rdb.Expire(ctx, key, 24*time.Hour)
+	}
+	if n > limit {
+		return ErrEmailRateLimited
+	}
+	return nil
+}
+
+// sourceOf groups IPv6 addresses by /64: one home or server holds a whole /64.
+func sourceOf(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if a = a.Unmap(); a.Is6() {
+		if p, err := a.WithZone("").Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return a.String()
 }
 
 // Verify reports whether code is the live code for userID, consuming it on success.

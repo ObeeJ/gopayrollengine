@@ -134,7 +134,7 @@ func sendEmailCode(c *gin.Context, users *services.EmployerUserService, codes *s
 	if err != nil {
 		return err
 	}
-	return codes.Issue(c.Request.Context(), u.ID, u.Email, taken)
+	return codes.Issue(c.Request.Context(), u.ID, u.Email, c.ClientIP(), taken)
 }
 
 // respondSession signs a person in.

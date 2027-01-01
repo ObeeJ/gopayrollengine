@@ -32,6 +32,8 @@ func UseAppRoleDB(t *testing.T) {
 	require.NotEmpty(t, dsn)
 
 	require.NoError(t, models.DB.Exec(`
+		-- Packages test in parallel on one database; take turns changing its roles.
+		SELECT pg_advisory_xact_lock(727001);
 		DO $$
 		BEGIN
 			IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '`+appRole+`') THEN

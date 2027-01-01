@@ -16,7 +16,7 @@ import (
 func TestAddBill_ValidatesAndPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	bill, err := svc.AddBill(context.Background(), orgID, employeeID, "Rent", money.FromNaira(80_000), 25)
 	require.NoError(t, err)
@@ -32,7 +32,7 @@ func TestAddBill_ValidatesAndPersists(t *testing.T) {
 func TestAddBill_RejectsInvalidInput(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.AddBill(context.Background(), orgID, employeeID, "", money.FromNaira(1_000), 5)
 	require.ErrorIs(t, err, ErrInvalidBill, "empty name")
@@ -47,7 +47,7 @@ func TestAddBill_RejectsInvalidInput(t *testing.T) {
 func TestRemoveBill_DeactivatesAndDropsFromList(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	bill, err := svc.AddBill(context.Background(), orgID, employeeID, "Electricity", money.FromNaira(15_000), 10)
 	require.NoError(t, err)
@@ -90,7 +90,7 @@ func TestNextBillDueDate_RollsOverYearBoundary(t *testing.T) {
 func TestGetBillTimingPlan_FlagsMismatchAndCoverability(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	// asOf mid-month: a bill due later this same month falls before payday
 	// (month-end); a bill due next month does not.
@@ -130,7 +130,7 @@ func TestGetBillTimingPlan_FlagsMismatchAndCoverability(t *testing.T) {
 func TestGetBillTimingPlan_NoBillsIsEmptyNotError(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	plan, err := svc.GetBillTimingPlan(context.Background(), orgID, employeeID, time.Now())
 	require.NoError(t, err)

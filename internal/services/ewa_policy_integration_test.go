@@ -23,7 +23,7 @@ func strPtr(s string) *string          { return &s }
 func TestGetPolicy_ReturnsDefaultWhenNoneSaved(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	policy, err := svc.GetPolicy(context.Background(), orgID)
 	require.NoError(t, err)
@@ -34,7 +34,7 @@ func TestGetPolicy_ReturnsDefaultWhenNoneSaved(t *testing.T) {
 func TestUpdatePolicy_FirstEverConfigurationPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	updated, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		MaxAccrualPct: intPtr(40),
@@ -61,7 +61,7 @@ func TestUpdatePolicy_FirstEverConfigurationPersists(t *testing.T) {
 func TestUpdatePolicy_DisablingEWAActuallyPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	// Establish a row first — the bug reproduced on both a brand-new row
 	// and an already-existing one, so exercise the existing-row path here.
@@ -80,7 +80,7 @@ func TestUpdatePolicy_DisablingEWAActuallyPersists(t *testing.T) {
 func TestUpdatePolicy_ZeroCoolingOffHoursActuallyPersists(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	updated, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{CoolingOffHours: intPtr(0)}, "127.0.0.1")
 	require.NoError(t, err)
@@ -96,7 +96,7 @@ func TestUpdatePolicy_ZeroCoolingOffHoursActuallyPersists(t *testing.T) {
 func TestUpdatePolicy_PartialUpdateLeavesOtherFieldsUntouched(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		MaxAccrualPct:          intPtr(40),
@@ -116,7 +116,7 @@ func TestUpdatePolicy_PartialUpdateLeavesOtherFieldsUntouched(t *testing.T) {
 func TestUpdatePolicy_RejectsOutOfRangeValues(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	cases := []PolicyUpdate{
 		{MaxAccrualPct: intPtr(0)},
@@ -141,7 +141,7 @@ func TestUpdatePolicy_RejectsOutOfRangeValues(t *testing.T) {
 func TestUpdatePolicy_AuditsBeforeAndAfter(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		MaxAccrualPct: intPtr(40),
@@ -157,7 +157,7 @@ func TestUpdatePolicy_AuditsBeforeAndAfter(t *testing.T) {
 func TestUpdatePolicy_SetsCounsellingResource(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, _ := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	updated, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		CounsellingResourceName: strPtr("Acme EAP"),
@@ -179,7 +179,7 @@ func TestUpdatePolicy_SetsCounsellingResource(t *testing.T) {
 func TestGetEligibility_SurfacesCounsellingReferralAtStrainedTier(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
-	svc := NewEWAService()
+	svc := newTestEWA()
 
 	_, err := svc.UpdatePolicy(context.Background(), orgID, PolicyUpdate{
 		CounsellingResourceName: strPtr("Acme EAP"),
@@ -208,7 +208,7 @@ func TestGetEligibility_SurfacesCounsellingReferralAtStrainedTier(t *testing.T) 
 		return nil
 	}))
 
-	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, time.Now())
+	el, err := svc.GetEligibility(context.Background(), orgID, employeeID, testNow())
 	require.NoError(t, err)
 	require.Equal(t, models.TierDependent, el.Dependency.Tier, "test setup must actually reach a referral-eligible tier")
 	require.NotNil(t, el.Dependency.CounsellingReferral)

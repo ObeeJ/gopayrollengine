@@ -52,6 +52,9 @@ func SetupRouter() *gin.Engine {
 	employerUsers := services.NewEmployerUserService()
 	authHandler := &handlers.AuthHandler{OrgRepo: orgRepo, Users: employerUsers}
 	employerUserHandler := &handlers.EmployerUserHandler{Users: employerUsers}
+	verification := services.NewBusinessVerificationService()
+	onboardingHandler := &handlers.OnboardingHandler{Verification: verification}
+	requireVerified := middleware.RequireVerifiedBusiness(verification.IsVerified)
 	// Worker login is OTP-only. No real SMS provider is integrated yet, so
 	// outside MOCK_MODE the sender is nil and both worker-auth endpoints
 	// answer 503 — refusing logins beats the previous behaviour of
@@ -108,6 +111,8 @@ func SetupRouter() *gin.Engine {
 		auth := v1.Group("/auth")
 		{
 			auth.POST("/login", middleware.AuthRateLimit(), authHandler.Login)
+			// Business self sign-up: opens an unverified organization.
+			auth.POST("/signup", middleware.AuthRateLimit(), authHandler.SignUp)
 			auth.POST("/refresh", middleware.JWTAuth(), middleware.RequireEmployer(), authHandler.RefreshToken)
 			auth.POST("/password", middleware.AuthRateLimit(), middleware.JWTAuth(), middleware.RequireEmployer(), middleware.RequireActiveEmployerUser(employerUsers.IsActive), authHandler.ChangePassword)
 		}
@@ -151,6 +156,20 @@ func SetupRouter() *gin.Engine {
 		employer.Use(middleware.RequireEmployer())
 		employer.Use(middleware.RequireActiveEmployerUser(employerUsers.IsActive))
 		employer.Use(middleware.RequirePasswordChanged())
+
+		// The only employer writes an unverified business may make. Registered
+		// BEFORE the gate below: gin applies Use() to later routes only.
+		onboarding := employer.Group("/onboarding")
+		{
+			onboarding.GET("/", onboardingHandler.Status)
+			onboarding.POST("/", middleware.RequireRole("admin"), onboardingHandler.Submit)
+		}
+
+		// From here on every change (anything but a read) needs a verified
+		// business. Locked by default, so a new write route cannot be
+		// forgotten. Reads that are themselves the product (forecasts, tax
+		// schedule, legal shield, audit report) add requireVerified.
+		employer.Use(middleware.VerificationGate(requireVerified))
 		{
 			users := employer.Group("/users", middleware.RequireRole("admin"))
 			{
@@ -175,13 +194,13 @@ func SetupRouter() *gin.Engine {
 			{
 				payrolls.POST("/", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.CreatePayroll)
 				payrolls.GET("/", payrollHandler.ListPayrolls)
-				payrolls.GET("/statutory-schedule", payrollHandler.GetStatutorySchedule)
+				payrolls.GET("/statutory-schedule", requireVerified, payrollHandler.GetStatutorySchedule)
 				payrolls.GET("/:id", payrollHandler.GetPayroll)
 				payrolls.POST("/:id/retry", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.RetryPayroll)
 				payrolls.POST("/:id/items/:item_id/resolve", middleware.RequireRole("admin"), middleware.Idempotency(workers.RDB), payrollHandler.ResolvePayrollItem)
 			}
 
-			analytics := employer.Group("/analytics")
+			analytics := employer.Group("/analytics", requireVerified)
 			{
 				analytics.GET("/predictive", analyticsHandler.GetPredictiveAnalytics)
 				analytics.GET("/workforce-dependency", dashboardHandler.GetWorkforceDependency)
@@ -196,7 +215,7 @@ func SetupRouter() *gin.Engine {
 			compliance := employer.Group("/compliance")
 			compliance.Use(middleware.RequireRole("compliance"))
 			{
-				compliance.GET("/report", complianceHandler.GetComplianceReport)
+				compliance.GET("/report", requireVerified, complianceHandler.GetComplianceReport)
 			}
 
 			// Timesheet review — any employer role may view the queue, only
@@ -233,7 +252,7 @@ func SetupRouter() *gin.Engine {
 				payrollPolicy.GET("/", payrollPolicyHandler.GetPayrollPolicy)
 				payrollPolicy.PUT("/", middleware.RequireRole("admin"), payrollPolicyHandler.UpdatePayrollPolicy)
 			}
-			employer.GET("/legal-posture", moatHandler.GetLegalPosture)
+			employer.GET("/legal-posture", requireVerified, moatHandler.GetLegalPosture)
 		}
 
 		// Worker routes — JWT → tenant → residency → worker gate; same fence as employer side.
@@ -252,7 +271,7 @@ func SetupRouter() *gin.Engine {
 		{
 			worker.GET("/wages", advanceHandler.GetEarnedWages)
 			worker.GET("/payslips", payslipHandler.ListPayslips)
-			worker.POST("/advances", advanceHandler.RequestAdvance)
+			worker.POST("/advances", requireVerified, advanceHandler.RequestAdvance)
 			worker.GET("/advances", advanceHandler.GetAdvanceHistory)
 			worker.POST("/protected-payday", advanceHandler.SetProtectedPayday)
 			worker.GET("/savings", advanceHandler.GetSavings)

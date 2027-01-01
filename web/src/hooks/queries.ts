@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUnlocked } from "@/hooks/onboarding";
 import { api } from "@/lib/api";
 import type {
   BillingQuote,
@@ -70,12 +71,13 @@ export const useFunding = () =>
 
 export const useWorkforce = () =>
   useQuery({
+    enabled: useUnlocked(),
     queryKey: ["workforce"],
     queryFn: () => api<WorkforceDependency>("/analytics/workforce-dependency"),
   });
 
 export const usePredictive = () =>
-  useQuery({ queryKey: ["predictive"], queryFn: () => api<Predictive>("/analytics/predictive") });
+  useQuery({ enabled: useUnlocked(), queryKey: ["predictive"], queryFn: () => api<Predictive>("/analytics/predictive") });
 
 export const usePendingTimeEntries = () =>
   useQuery({
@@ -134,12 +136,14 @@ export const useHardshipGrants = (employeeId: string | undefined) =>
 
 export const useStatutorySchedule = (includeNhf = false) =>
   useQuery({
+    enabled: useUnlocked(),
     queryKey: ["statutory-schedule", includeNhf],
     queryFn: () => api<StatutorySchedule>(`/payrolls/statutory-schedule?include_nhf=${includeNhf ? "true" : "false"}`),
   });
 
 export const useLegalPosture = () =>
   useQuery({
+    enabled: useUnlocked(),
     queryKey: ["legal-posture"],
     queryFn: () => api<LegalPosture>("/legal-posture"),
   });

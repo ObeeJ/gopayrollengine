@@ -36,6 +36,10 @@ type Organization struct {
 	// absence of payroll activity.
 	IsD2C bool `gorm:"column:is_d2c;default:false" json:"is_d2c"`
 
+	// VerificationStatus gates money and staff changes (migration 000036).
+	// The database default is "verified": only self sign-up starts lower.
+	VerificationStatus VerificationStatus `gorm:"default:verified" json:"verification_status"`
+
 	IsActive  bool           `gorm:"default:true" json:"is_active"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`

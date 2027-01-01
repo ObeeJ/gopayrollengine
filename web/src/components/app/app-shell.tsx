@@ -9,6 +9,7 @@ import { HomeLogo } from "@/components/ui/logo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth, useSession } from "@/stores/auth";
+import { SetupBanner } from "./locked";
 import { NavList, Sidebar } from "./sidebar";
 
 const QUICK = [
@@ -120,7 +121,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 lg:px-8 lg:py-7 lg:pb-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 lg:px-8 lg:py-7 lg:pb-10">
+        <SetupBanner />
+        {children}
+      </main>
       <BackToTop className="bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6" />
 
       {/* Docked mobile bottom bar (no-slop-ui: solid white, 1px hairline border, no heavy glassmorphic shadow) */}

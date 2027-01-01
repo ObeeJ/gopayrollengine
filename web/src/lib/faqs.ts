@@ -4,6 +4,10 @@ export const FAQS = [
     a: "Yes. Every screen uses plain words and tells you the next step. If you can send a bank transfer, you can use Haytcharr.",
   },
   {
+    q: "How do I start?",
+    a: "Create an account with your business name, email and a password. You are in straight away. Then tell us about your business so we can check it. Paying staff and early pay open once it is approved.",
+  },
+  {
     q: "Is early pay a loan?",
     a: "No. Workers can only collect part of the pay they have already earned, at no cost. It is taken off their next salary.",
   },

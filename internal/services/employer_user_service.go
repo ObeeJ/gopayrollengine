@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"go-payroll-engine/internal/models"
 	"go-payroll-engine/internal/validate"
@@ -277,4 +278,48 @@ func (s *EmployerUserService) CreateOrganization(ctx context.Context, name strin
 		return nil, nil, "", err
 	}
 	return org, u, temp, nil
+}
+
+// SignUp opens an account for a business that found us by itself: the
+// organization (unverified, so the API refuses money and staff changes) plus
+// its first admin, who chose their own password. All or nothing.
+func (s *EmployerUserService) SignUp(ctx context.Context, businessName, email, password, ip string) (*models.Organization, *models.EmployerUser, error) {
+	name := strings.TrimSpace(businessName)
+	email = normalizeEmail(email)
+	if n := utf8.RuneCountInString(name); n < 2 || n > 120 {
+		return nil, nil, fmt.Errorf("%w: business name must be 2 to 120 characters", ErrInvalidEmployerUser)
+	}
+	if len(email) > 254 || !validate.Email(email) {
+		return nil, nil, fmt.Errorf("%w: email is not valid", ErrInvalidEmployerUser)
+	}
+	if msg := validate.Password(password); msg != "" {
+		return nil, nil, fmt.Errorf("%w: %s", ErrInvalidEmployerUser, msg)
+	}
+	org := &models.Organization{Name: name, Currency: money.NGN, Role: models.EmployerRoleAdmin,
+		VerificationStatus: models.VerificationUnverified}
+	now := time.Now()
+	u := &models.EmployerUser{Email: email, Role: models.EmployerRoleAdmin, IsActive: true, LastLoginAt: &now}
+	if err := u.SetPassword(password); err != nil { // slow on purpose: keep it outside the transaction
+		return nil, nil, err
+	}
+	err := models.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(org).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec("SELECT set_config('app.org_id', ?, true)", org.ID).Error; err != nil {
+			return err
+		}
+		u.OrganizationID = org.ID
+		if err := tx.Create(u).Error; err != nil {
+			return err
+		}
+		return models.AppendAuditTx(tx, org.ID, "Organization", org.ID, "employer_signup", "", name, ip, u.ID)
+	})
+	if err != nil {
+		if strings.Contains(err.Error(), "uq_employer_users_email") {
+			return nil, nil, ErrEmployerUserExists
+		}
+		return nil, nil, err
+	}
+	return org, u, nil
 }

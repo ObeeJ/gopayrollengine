@@ -12,6 +12,7 @@ import { FieldError, SelectField, TextField } from "@/components/ui/field";
 import { Modal, ModalIcon } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
+import { useLocked } from "@/hooks/onboarding";
 import { useCreateUser, useResetPassword, useUpdateUser, useUsers } from "@/hooks/queries";
 import { API_URL, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -104,6 +105,7 @@ function Access() {
   const isAdmin = useIsAdmin();
   const { session } = useSession();
   const { data, isPending, isError, refetch, error } = useUsers();
+  const locked = useLocked();
   const update = useUpdateUser();
   const reset = useResetPassword();
   const toast = useToasts((s) => s.push);
@@ -162,7 +164,7 @@ function Access() {
         </ul>
         <p className="mt-4 text-xs text-muted">A reset shows a new one-time password once. Deactivation takes effect immediately.</p>
         <div className="mt-4 flex justify-end border-t border-line pt-4">
-          <Button block={false} size="sm" onClick={() => setAdding(true)}>Add team member</Button>
+          <Button block={false} size="sm" onClick={() => (locked ? setDenied(true) : setAdding(true))}>Add team member</Button>
         </div>
       </Card>
 

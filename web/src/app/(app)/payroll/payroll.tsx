@@ -4,9 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { PayrollDetail } from "@/components/payroll/payroll-detail";
 import { RunPayrollModal } from "@/components/payroll/run-payroll-modal";
+import { Locked } from "@/components/app/locked";
 import { StatutoryScheduleCard } from "@/components/payroll/statutory-schedule";
 import { Timesheets } from "@/components/payroll/timesheets";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit, useIsAdmin } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -26,6 +27,7 @@ export function Payroll() {
 function PayrollInner() {
   const params = useSearchParams();
   const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const { data, isPending, isError, refetch } = usePayrolls(12);
   const [run, setRun] = useState(params.get("run") === "1" && isAdmin);
   const [denied, setDenied] = useState(false);
@@ -39,7 +41,7 @@ function PayrollInner() {
         eyebrow="Pay your team"
         title="Pay Salaries"
         subtitle="Pay everyone with one click and see exactly who has been paid."
-        actions={<Button block={false} size="sm" onClick={() => (isAdmin ? setRun(true) : setDenied(true))}>Pay salaries now</Button>}
+        actions={<Button block={false} size="sm" onClick={() => (canEdit ? setRun(true) : setDenied(true))}>Pay salaries now</Button>}
       />
 
       {isError && <div className="mt-5"><InlineError message="We couldn't load your payrolls." onRetry={() => void refetch()} /></div>}
@@ -75,12 +77,15 @@ function PayrollInner() {
         <div className="space-y-4">
           {selected && <PayrollDetail key={selected} id={selected} />}
           <Timesheets />
-          <StatutoryScheduleCard />
+          <Locked title="Your tax and pension sheet, worked out for you" points={["PAYE and pension for every worker", "Ready to send to the tax office"]}>
+            <StatutoryScheduleCard />
+          </Locked>
         </div>
       </div>
 
-      <RunPayrollModal open={run} onClose={() => setRun(false)} />
-      <NoPermissionModal open={denied} onClose={() => setDenied(false)} action="run payroll" />
+      <RunPayrollModal open={run && canEdit} onClose={() => setRun(false)} />
+      {/* run stays true when a link asked to pay but the business is locked */}
+      <NoPermissionModal open={denied || (run && !canEdit)} onClose={() => { setDenied(false); setRun(false); }} action="run payroll" />
     </div>
   );
 }

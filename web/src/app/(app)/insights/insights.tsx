@@ -4,6 +4,7 @@ import { Money } from "@/components/ui/money";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Locked } from "@/components/app/locked";
 import { Badge } from "@/components/ui/badge";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/motion";
@@ -32,7 +33,11 @@ export function Insights() {
       <div className="rise mt-5" style={{ "--d": "60ms" } as React.CSSProperties}>
         <Tabs label="Insight sections" value={tab} onChange={(t) => router.replace(`/insights${t === "compliance" ? "?tab=compliance" : ""}`)} tabs={[{ id: "forecast", label: "Next payday & team health" }, { id: "compliance", label: "Safety check" }]} />
       </div>
-      <div className="mt-5 space-y-4">{tab === "forecast" ? <Forecast /> : <Compliance />}</div>
+      <div className="mt-5">
+        <Locked title="Know how much you need before payday" points={["A forecast of your next payroll", "How your team is coping, shown as a group and never by name"]}>
+          <div className="space-y-4">{tab === "forecast" ? <Forecast /> : <Compliance />}</div>
+        </Locked>
+      </div>
     </div>
   );
 }

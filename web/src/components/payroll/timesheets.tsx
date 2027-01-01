@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
@@ -15,7 +15,7 @@ export function Timesheets() {
   const { data, isPending } = usePendingTimeEntries();
   const staff = useEmployees(1, 100);
   const review = useReviewTimeEntry();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -24,7 +24,7 @@ export function Timesheets() {
   const entries = data?.data ?? [];
 
   const act = (id: string, action: "approve" | "reject", why?: string) => {
-    if (!isAdmin) return setDenied(true);
+    if (!canEdit) return setDenied(true);
     review.mutate(
       { id, action, reason: why },
       {

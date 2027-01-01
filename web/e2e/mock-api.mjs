@@ -6,14 +6,14 @@
 import http from "node:http";
 
 const PORT = Number(process.env.MOCK_PORT ?? 4042);
-const state = { mustChange: true, role: "admin", employees: [], payrolls: [], users: [{ id: "U-1", email: "ada@example.com", name: "Ada", role: "admin", is_active: true, must_change_password: false }], policy: { enabled: true, max_accrual_pct: 50, absolute_cap_kobo: 5000000, min_draw_kobo: 100000, max_draws_per_period: 4, cooling_off_hours: 24, emergency_floor_kobo: 500000, require_funding_coverage: false, counselling_resource_name: "" } };
+const state = { verification: "verified", businessName: "Swift Logistics", mustChange: true, role: "admin", employees: [], payrolls: [], users: [{ id: "U-1", email: "ada@example.com", name: "Ada", role: "admin", is_active: true, must_change_password: false }], policy: { enabled: true, max_accrual_pct: 50, absolute_cap_kobo: 5000000, min_draw_kobo: 100000, max_draws_per_period: 4, cooling_off_hours: 24, emergency_floor_kobo: 500000, require_funding_coverage: false, counselling_resource_name: "" } };
 
 const send = (req, res, code, body, extra = {}) => {
   const origin = req.headers.origin ?? "";
   res.writeHead(code, { "content-type": "application/json", ...(origin ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type, idempotency-key", "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS" } : {}), ...extra });
   res.end(code === 204 ? undefined : JSON.stringify(body));
 };
-const COLLECTIONS = ["/api/v1/employees", "/api/v1/payrolls", "/api/v1/funding-account", "/api/v1/policy", "/api/v1/payroll-policy", "/api/v1/users", "/api/v1/time-entries"];
+const COLLECTIONS = ["/api/v1/employees", "/api/v1/payrolls", "/api/v1/funding-account", "/api/v1/policy", "/api/v1/payroll-policy", "/api/v1/users", "/api/v1/time-entries", "/api/v1/onboarding"];
 
 http.createServer((req, res) => {
   if (req.method === "OPTIONS") return send(req, res, 204, {});
@@ -42,7 +42,25 @@ http.createServer((req, res) => {
       state.mustChange = false;
       return send(req, res, 200, { message: "password changed", token: "good2" });
     }
+    if (url === "/api/v1/auth/signup") {
+      if (body.email === "taken@example.com") return send(req, res, 409, { error: "an account with that email already exists" });
+      Object.assign(state, { verification: "unverified", businessName: body.business_name, role: "admin", mustChange: false });
+      return send(req, res, 201, { token: "good-new", expires_in: "8h", org_id: "ORG-2", user_id: "U-9", role: "admin", must_change_password: false });
+    }
+    // Test-only: what the review-business command does on the real server.
+    if (url === "/test/review") { Object.assign(state, body); return send(req, res, 200, {}); }
     if (!authed) return send(req, res, 401, { error: "unauthorized" });
+    if (url === "/api/v1/onboarding/") {
+      if (req.method === "GET") return send(req, res, 200, { status: state.verification, business_name: state.businessName, ...(state.verification === "rejected" ? { review_note: state.note, details: state.details } : {}) });
+      if (!/^\+234\d{10}$/.test(body.owner_phone ?? "")) return send(req, res, 400, { error: "phone must be in international format, e.g. +2348012345678" });
+      Object.assign(state, { verification: "pending", details: body });
+      return send(req, res, 202, { status: "pending" });
+    }
+    const premium = /\/(analytics\/|legal-posture|compliance\/report|payrolls\/statutory-schedule)/.test(url);
+    if (state.verification !== "verified" && !url.startsWith("/api/v1/worker/") && !url.startsWith("/api/v1/auth/") && (req.method !== "GET" || premium)) {
+      state.refused = (state.refused ?? 0) + 1;
+      return send(req, res, 403, { error: "finish setting up your business to use this", code: "verification_required" });
+    }
 
     if (url === "/api/v1/employees/") {
       if (req.method === "POST") {

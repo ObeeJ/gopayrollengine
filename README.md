@@ -373,9 +373,22 @@ Onboard an employer with the operator mode (run as a role that can write `organi
 APP_MODE=create-org ORG_NAME="Swift Logistics Ltd" ADMIN_EMAIL=ada@swift.example ./payroll
 ```
 
+Businesses can also sign up by themselves (`/auth/signup`). Those start **unverified**: every employer change, worker advances, and the premium reads (`/analytics/*`, `/legal-posture`, `/payrolls/statutory-schedule`, `/compliance/report`) answer `403 {"code":"verification_required"}` until an operator approves them. Organizations made with `create-org`, and all that existed before migration 000036, are already verified.
+
+```bash
+APP_MODE=review-business ./payroll                       # who is waiting
+APP_MODE=review-business ORG_ID=ORG-1234abcd ./payroll   # what they sent
+APP_MODE=review-business ORG_ID=ORG-1234abcd DECISION=approve REVIEWER=ada ./payroll
+APP_MODE=review-business ORG_ID=ORG-1234abcd DECISION=reject REVIEWER=ada NOTE="The CAC number belongs to another name" ./payroll
+```
+
+`reject` also locks a verified business again, at once. The business sees `NOTE`.
+
 | Method | Path | Description |
 |:---|:---|:---|
 | `POST` | `/api/v1/auth/login` | Employer login — `{email, password}` for a named person (preferred) or `{org_id, password}` for the legacy shared org password. 5 attempts/min per IP |
+| `POST` | `/api/v1/auth/signup` | Public: `{business_name, email, password}` opens an unverified business and signs its first admin in. Rate limited like login |
+| `GET/POST` | `/api/v1/onboarding/` | Verification status / admin sends the business details for review |
 | `POST` | `/api/v1/auth/password` | A person changes their own password. A session started with a temporary password can do nothing else until this succeeds |
 | `GET/POST` | `/api/v1/users/` | Admin: list the organisation's people / add one (role `admin`, `viewer` or `compliance`). The one-time temporary password is returned once |
 | `PATCH` | `/api/v1/users/:id` | Admin: change role or `is_active`. Deactivation revokes live tokens immediately; an org can never be left without an active admin |

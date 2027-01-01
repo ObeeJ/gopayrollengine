@@ -21,6 +21,8 @@ const CLAUSES: Clause[] = [
   {
     id: "business", title: "If you run a business", short: "Give correct details, and put the money in before you pay.",
     points: [
+      "We check every business that signs up. Until we approve it, you can look around, but you cannot add staff, pay salaries or offer early pay.",
+      "We can refuse a business, or lock it again, if its details are wrong or we suspect fraud.",
       "Only add people who really work for you, and get their permission to use their details.",
       "Check names, bank accounts and amounts before you confirm. A payment that has been sent cannot be recalled from Haytcharr.",
       "Keep your salary wallet funded. If there is not enough money in it, payments may not go out.",

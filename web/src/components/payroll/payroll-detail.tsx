@@ -6,7 +6,7 @@ import { Meter } from "@/components/ui/stat";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useIsAdmin, NoPermissionModal } from "@/components/staff/permission";
+import { useCanEdit, NoPermissionModal } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -25,7 +25,7 @@ const LABEL = { completed: "Paid", failed: "Failed", processing: "Sent", pending
 
 export function PayrollDetail({ id }: { id: string }) {
   const { data, isPending, isError, refetch } = usePayroll(id);
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const retry = useRetryPayroll();
   const [retryOpen, setRetryOpen] = useState(false);
@@ -57,7 +57,7 @@ export function PayrollDetail({ id }: { id: string }) {
       right: true,
       cell: (i) =>
         data.summary.stuck && i.status === "processing" ? (
-          <Button size="sm" block={false} variant="secondary" className="ml-auto" onClick={() => (isAdmin ? setResolving(i) : setDenied(true))}>Resolve</Button>
+          <Button size="sm" block={false} variant="secondary" className="ml-auto" onClick={() => (canEdit ? setResolving(i) : setDenied(true))}>Resolve</Button>
         ) : null,
     },
   ];
@@ -76,7 +76,7 @@ export function PayrollDetail({ id }: { id: string }) {
       {failed.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft p-3 text-sm">
           <span className="text-danger">{failed.length} {failed.length === 1 ? "payment" : "payments"} failed.</span>
-          <Button size="sm" block={false} variant="danger-outline" onClick={() => (isAdmin ? setRetryOpen(true) : setDenied(true))}>Resend failed</Button>
+          <Button size="sm" block={false} variant="danger-outline" onClick={() => (canEdit ? setRetryOpen(true) : setDenied(true))}>Resend failed</Button>
         </div>
       )}
       {stuck.length > 0 && (

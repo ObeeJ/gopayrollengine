@@ -178,7 +178,7 @@ t.check("expired session: friendly screen, return path and kept-draft notice", d
 const phone = await ctx.newPage();
 await phone.setViewportSize({ width: 360, height: 760 });
 const tooWide = [];
-for (const path of ["/", "/pricing", "/about", "/contact", "/privacy", "/terms", "/overview", "/payroll", "/staff", "/insights", "/policy", "/billing", "/settings"]) {
+for (const path of ["/", "/pricing", "/about", "/contact", "/privacy", "/terms", "/sign-up", "/overview", "/payroll", "/staff", "/insights", "/policy", "/billing", "/settings"]) {
   await phone.goto(BASE + path);
   await phone.locator("h1").first().waitFor();
   await phone.waitForTimeout(700);
@@ -226,6 +226,82 @@ await w.getByText("Repayment debit permission turned off").waitFor();
 await w.getByRole("button", { name: "Unlink bank" }).click();
 await w.getByText("Bank account unlinked").waitFor();
 t.check("all 5 D2C bank-link endpoints (initiate, complete, authorize-debit, revoke-debit-mandate, revoke) work end-to-end", true);
+
+// --- business sign-up -> skip with a warning -> locked -> set-up -> sent back -> approved ---
+const b = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const bErrs = watchErrors(b);
+const review = (data) => b.request.post(`${process.env.NEXT_PUBLIC_API_URL}/test/review`, { data });
+await b.goto(BASE + "/");
+await b.getByRole("link", { name: "Set up my business" }).first().click();
+await b.waitForURL("**/sign-up");
+t.check("sign-up asks only three things", (await b.locator("form input").count()) === 3);
+await b.getByRole("button", { name: "Create my account" }).click();
+t.check("empty sign-up says what is missing", (await b.getByText("Enter your business name").count()) === 1 && (await b.getByText("Use at least 12 characters").count()) === 1);
+await b.getByLabel("Business name").fill("Mama Put");
+await b.getByLabel("Email").fill("taken@example.com");
+await b.getByLabel("Choose a password").fill("a-long-enough-password");
+await b.screenshot({ path: `${SHOTS}/signup.png` });
+await b.getByRole("button", { name: "Create my account" }).click();
+await b.getByText("This email already has an account").waitFor();
+bErrs.length = 0; // the browser logs the 409 above, which is the point of that check
+await b.getByLabel("Email").fill("mama@example.com");
+await b.getByRole("button", { name: "Create my account" }).click();
+await b.waitForURL("**/onboarding");
+await b.getByRole("heading", { name: "About your business" }).waitFor();
+t.check("signed in straight away, set-up offered next with the name filled in", (await b.getByLabel("Registered business name").inputValue()) === "Mama Put");
+await b.screenshot({ path: `${SHOTS}/onboarding-1.png` });
+await b.getByRole("button", { name: "Skip for now" }).click();
+await b.getByRole("dialog").getByText("You will still need to do this later").waitFor();
+await b.waitForTimeout(500);
+await b.screenshot({ path: `${SHOTS}/onboarding-skip.png` });
+await b.getByRole("button", { name: "Skip anyway" }).click();
+await b.waitForURL("**/overview");
+await b.getByText("Finish setting up your business").waitFor();
+t.check("skipping warns first, then lets them in with a reminder", true);
+await b.waitForTimeout(700);
+await b.screenshot({ path: `${SHOTS}/locked-overview.png` });
+await b.getByRole("link", { name: "Pay salaries now" }).click();
+await b.getByRole("dialog").getByRole("link", { name: "Finish set-up" }).waitFor();
+t.check("paying salaries is locked and points to set-up", (await b.getByRole("button", { name: "Confirm and send" }).count()) === 0);
+for (const [path, words] of [["/policy", "Early pay, your wallet and your safety check"], ["/insights", "Know how much you need before payday"], ["/staff/new", "Add your team"], ["/payroll", "Your tax and pension sheet, worked out for you"]]) {
+  await b.goto(BASE + path);
+  await b.getByRole("heading", { name: words }).waitFor();
+  if (path === "/policy") { await b.waitForTimeout(700); await b.screenshot({ path: `${SHOTS}/locked-policy.png` }); }
+}
+t.check("rules, reports, adding staff and the tax sheet are locked", true);
+t.check("locked pages do not even ask the server for locked data", bErrs.length === 0, bErrs.slice(0, 2).join(" | "));
+await b.setViewportSize({ width: 360, height: 760 });
+const wide = [];
+for (const path of ["/overview", "/policy", "/payroll", "/insights", "/staff/new", "/onboarding"]) {
+  await b.goto(BASE + path);
+  await b.locator("h1").first().waitFor();
+  await b.waitForTimeout(500);
+  const w360 = await b.evaluate(() => document.documentElement.scrollWidth);
+  if (w360 > 360) wide.push(`${path} ${w360}px`);
+}
+t.check("locked pages and set-up fit a 360px phone", wide.length === 0, wide.join(", "));
+await b.screenshot({ path: `${SHOTS}/onboarding-phone.png` });
+await b.getByLabel("How is it registered?").selectOption("company");
+await b.getByLabel("Business address").fill("12 Allen Avenue, Ikeja");
+await b.getByRole("button", { name: "Continue" }).click();
+await b.getByText("Enter the number on your CAC certificate").waitFor();
+await b.getByLabel("Registration number").fill("RC 1234567");
+await b.getByRole("button", { name: "Continue" }).click();
+await b.getByLabel("Owner's full name").fill("Ada Bello");
+await b.getByLabel("Owner's phone number").fill("08012345678");
+await b.getByRole("button", { name: "Send for checking" }).click();
+await b.getByRole("heading", { name: "We are checking your business" }).waitFor();
+t.check("set-up is sent and the person is told we are checking", true);
+await review({ verification: "rejected", note: "The CAC number belongs to another name" });
+await b.goto(BASE + "/overview");
+await b.getByText("The CAC number belongs to another name").waitFor();
+await b.getByRole("link", { name: "Correct my details" }).click();
+await b.getByLabel("Registration number").waitFor();
+t.check("a refused business sees why and keeps its answers", (await b.getByLabel("Registration number").inputValue()) === "RC 1234567");
+await review({ verification: "verified" });
+await b.goto(BASE + "/policy");
+await b.getByText("Is your business safe?").waitFor();
+t.check("approval opens everything and the reminder goes", (await b.getByLabel("Business set-up").count()) === 0);
 
 t.check("no unexpected browser errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 await browser.close();

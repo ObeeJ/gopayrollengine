@@ -4,8 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { Locked } from "@/components/app/locked";
 import { LegalShieldCard } from "@/components/app/legal-shield-card";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
 import { FieldError, MoneyField, Switch, TextField } from "@/components/ui/field";
@@ -22,12 +23,14 @@ export function PolicyAndFunding() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title="Rules & Wallet" subtitle="Keep your business safe, and see the bank account that pays your team." />
-      <div className="space-y-6">
-        <LegalShieldCard />
-        <FundingAccount />
-        <AdvancePolicy />
-        <PayRules />
-      </div>
+      <Locked title="Early pay, your wallet and your safety check" points={["Workers collect part of what they already earned, for ₦0", "A bank account in your business name, just for salaries", "A check that your settings follow the law"]}>
+        <div className="space-y-6">
+          <LegalShieldCard />
+          <FundingAccount />
+          <AdvancePolicy />
+          <PayRules />
+        </div>
+      </Locked>
     </div>
   );
 }
@@ -35,7 +38,7 @@ export function PolicyAndFunding() {
 function AdvancePolicy() {
   const { data, isPending, isError, refetch } = usePolicy();
   const save = useSavePolicy();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +92,7 @@ function AdvancePolicy() {
         noValidate
         className="space-y-5"
         onSubmit={handleSubmit((v) => {
-          if (!isAdmin) return setDenied(true);
+          if (!canEdit) return setDenied(true);
           setError(null);
           save.mutate(
             {
@@ -161,7 +164,7 @@ const payRulesSchema = z.object({
 function PayRules() {
   const { data, isPending, isError, refetch } = usePayrollPolicy();
   const save = useSavePayrollPolicy();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,7 +191,7 @@ function PayRules() {
         noValidate
         className="space-y-4"
         onSubmit={handleSubmit((v) => {
-          if (!isAdmin) return setDenied(true);
+          if (!canEdit) return setDenied(true);
           setError(null);
           save.mutate(
             {
@@ -222,7 +225,7 @@ function PayRules() {
 function FundingAccount() {
   const { data, isPending, isError, refetch } = useFunding();
   const provision = useProvisionFunding();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -251,7 +254,7 @@ function FundingAccount() {
           noValidate
           className="space-y-4"
           onSubmit={handleSubmit((v) => {
-            if (!isAdmin) return setDenied(true);
+            if (!canEdit) return setDenied(true);
             setError(null);
             provision.mutate({ contact_email: v.email }, { onSuccess: () => toast("Funding account created"), onError: (e) => setError(errText(e)) });
           })}

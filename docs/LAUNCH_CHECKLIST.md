@@ -111,6 +111,8 @@ ADMIN_EMAIL="owner@oluwastores.ng" \
 ./api
 ```
 
+Businesses that sign up on the website by themselves wait for you to approve them. Nobody is alerted yet, so look every day with `APP_MODE=review-business ./api` (see the README for approve and reject).
+
 ---
 
 ## Step 5: The ₦2,000 Real-Money Smoke Test (Before Inviting Customers)

@@ -8,7 +8,7 @@ import { Cascade, Reveal } from "@/components/ui/motion";
 export const metadata: Metadata = { title: "Contact us | haytcharr", description: "Talk to a real person at Haytcharr." };
 
 const HELP = [
-  ["You run a business", "Tell us your business name and how many people you pay. We will help you set up."],
+  ["You run a business", "Create your account yourself in a minute. If you get stuck, tell us where, and we will help."],
   ["You are a worker", "If your pay looks wrong, ask your employer first. They can see your hours and salary. If the app is the problem, write to us."],
   ["A payment went wrong", "Send the worker's name, the month and the amount. Leave out the full account number."],
 ];

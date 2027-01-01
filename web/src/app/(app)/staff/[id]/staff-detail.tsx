@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { StaffForm } from "@/components/staff/staff-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,7 @@ export function StaffDetail({ id }: { id: string }) {
 
 function GrantAndConsent({ id, name, active }: { id: string; name: string; active: boolean }) {
   const first = name.split(" ")[0];
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const router = useRouter();
   const toast = useToasts((s) => s.push);
   const [denied, setDenied] = useState<string | null>(null);
@@ -94,7 +94,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
   const consentType = useForm<{ type: string }>({ defaultValues: { type: CONSENTS[0].type } });
 
   const startReview = (v: GrantValues) => {
-    if (!isAdmin) return setDenied("issue a hardship grant");
+    if (!canEdit) return setDenied("issue a hardship grant");
     setGrantKey(crypto.randomUUID());
     setReview(v);
   };
@@ -168,7 +168,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
                       block={false}
                       variant="ghost"
                       onClick={() =>
-                        isAdmin
+                        canEdit
                           ? record.mutate(
                               { consent_type: c.type, granted: false },
                               { onSuccess: () => toast("Consent withdrawn"), onError: (e) => toast(msg(e), "error") },
@@ -185,7 +185,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
           </ul>
         )}
         <div className="mt-4 flex justify-end border-t border-line pt-4">
-          <Button block={false} size="sm" onClick={() => (isAdmin ? setConsentOpen(true) : setDenied("record a consent"))}>Record a consent</Button>
+          <Button block={false} size="sm" onClick={() => (canEdit ? setConsentOpen(true) : setDenied("record a consent"))}>Record a consent</Button>
         </div>
       </Card>
 
@@ -193,7 +193,7 @@ function GrantAndConsent({ id, name, active }: { id: string; name: string; activ
         <h2 className="text-xl font-bold text-dark">Terminate employment</h2>
         <p className="mt-2 text-body">Stops {first}&apos;s sign-in and removes them from future payrolls. This cannot be undone in this release.</p>
         <div className="mt-4 sm:max-w-xs">
-          <Button variant="danger-outline" disabled={!active} onClick={() => (isAdmin ? setTerminateOpen(true) : setDenied("terminate employment"))}>Terminate</Button>
+          <Button variant="danger-outline" disabled={!active} onClick={() => (canEdit ? setTerminateOpen(true) : setDenied("terminate employment"))}>Terminate</Button>
         </div>
       </section>
 

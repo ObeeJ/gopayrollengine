@@ -19,6 +19,7 @@ const CLAUSES: Clause[] = [
       "About workers: name, email, phone number, bank account, pay, hours worked, and early pay collected.",
       "Your BVN, used for one check that you are a real person. We do not keep the number. We keep only the result of the check.",
       "About business users: name, email, role and sign-in history.",
+      "About a business that signs up: its registered name, CAC number and address, and the owner's name and phone number. We use these to check that the business is real.",
       "What you choose to add, such as bills you want to plan around or a savings setting.",
       "Your internet address (IP) when important actions happen, so we can trace misuse.",
     ],
@@ -45,7 +46,7 @@ const CLAUSES: Clause[] = [
     ],
   },
   {
-    id: "protect", title: "How we protect it", short: "Your email and bank details are scrambled before we store them.",
+    id: "protect", title: "How we protect it", short: "Email, bank details and business owners' details are scrambled before we store them.",
     points: [
       "One business cannot see another business's workers.",
       "Records of money movements cannot be edited, not even by us through the app.",

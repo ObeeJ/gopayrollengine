@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ImportCsvModal } from "@/components/staff/import-csv-modal";
-import { NoPermissionModal, useIsAdmin } from "@/components/staff/permission";
+import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, InlineError, Skeleton } from "@/components/ui/card";
@@ -24,7 +24,7 @@ export const payLabel = (e: Employee) =>
 
 export function Staff() {
   const router = useRouter();
-  const isAdmin = useIsAdmin();
+  const canEdit = useCanEdit();
   const { data, isPending, isError, refetch } = useEmployees(1, 100);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState("");
@@ -55,10 +55,10 @@ export function Staff() {
         subtitle="Add your workers one by one, or upload your Excel list in seconds."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" block={false} size="sm" onClick={() => (isAdmin ? setImportOpen(true) : setDenied(true))}>
+            <Button variant="secondary" block={false} size="sm" onClick={() => (canEdit ? setImportOpen(true) : setDenied(true))}>
               <Upload size={15} aria-hidden="true" /> Upload CSV
             </Button>
-            <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>
+            <Button block={false} size="sm" onClick={() => (canEdit ? router.push("/staff/new") : setDenied(true))}>
               <Plus size={16} aria-hidden="true" /> Add Staff
             </Button>
           </div>
@@ -114,7 +114,7 @@ export function Staff() {
           <EmptyState
             title={data?.data.length ? "No one matches that search" : "No staff yet"}
             body={data?.data.length ? "Try a different name or clear the filter." : "Add your first staff member to start running payroll."}
-            action={!data?.data.length && <Button block={false} size="sm" onClick={() => (isAdmin ? router.push("/staff/new") : setDenied(true))}>Add Staff</Button>}
+            action={!data?.data.length && <Button block={false} size="sm" onClick={() => (canEdit ? router.push("/staff/new") : setDenied(true))}>Add Staff</Button>}
           />
         ) : (
           <>

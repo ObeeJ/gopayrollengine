@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Clock } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { AUTH_TITLE, AuthShell } from "@/components/auth/auth-shell";
@@ -95,6 +96,9 @@ export function SignInForm() {
       </form>
 
       <p className="mt-8 text-base text-body">
+        New here? <Link href="/sign-up" className="font-semibold text-brand-dark underline">Set up my business</Link>
+      </p>
+      <p className="mt-3 text-base text-body">
         Forgot your password? Ask the person who added you to reset it.
       </p>
     </AuthShell>

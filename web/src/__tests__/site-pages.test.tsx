@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ContactForm } from "@/components/site/contact-form";
-import { mailTo, START_LINK } from "@/lib/contact";
+import { mailTo } from "@/lib/contact";
 import { FAQS } from "@/lib/faqs";
 
 // The test browser cannot tell what is on screen, so give it a stand-in that never fires.
@@ -24,7 +24,6 @@ test("text typed by a visitor cannot add extra parts to the email link", () => {
   const url = new URL(mailTo("Hi & bye", "a&bcc=someone@x.com\nsecond line"));
   expect(url.searchParams.get("subject")).toBe("Hi & bye");
   expect(url.searchParams.get("bcc")).toBeNull();
-  expect(START_LINK).toContain("Number%20of%20staff");
 });
 
 test("every pricing question exists in the shared list", () => {

@@ -2,8 +2,6 @@ import { PageHeader } from "@/components/ui/page";
 import { Locked } from "@/components/app/locked";
 import { StaffForm } from "@/components/staff/staff-form";
 
-export const instant = false;
-
 export default function NewStaffPage() {
   return (
     <div className="max-w-3xl">

@@ -75,6 +75,13 @@ t.check("local phone 0812… is sent as +234… (the real API's rule), staff sav
 await p.getByRole("button", { name: "Done" }).click();
 await p.getByRole("link", { name: "Ada Bello" }).first().waitFor();
 t.check("new staff member appears in the list in naira", (await p.getByText("₦250,000.00 / month").count()) > 0);
+await p.getByRole("link", { name: "Ada Bello" }).first().click();
+await p.getByRole("heading", { name: "Ada Bello" }).waitFor();
+await p.reload();
+await p.getByRole("heading", { name: "Ada Bello" }).waitFor();
+t.check("a staff member's page opens from the list and survives a refresh", true);
+await p.getByRole("link", { name: "Staff", exact: true }).first().click();
+await p.getByRole("button", { name: "Upload CSV" }).waitFor();
 
 // --- bulk CSV staff import ---
 await p.getByRole("button", { name: "Upload CSV" }).click();

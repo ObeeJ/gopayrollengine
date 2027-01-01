@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { NoPermissionModal, useCanEdit } from "@/components/staff/permission";
@@ -30,7 +30,8 @@ const CONSENTS = [
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong on our side. Please try again.");
 
-export function StaffDetail({ id }: { id: string }) {
+export function StaffDetail() {
+  const id = useSearchParams().get("id");
   const { data, isPending, isError, refetch } = useEmployees(1, 100);
   const [tab, setTab] = useState<Tab>("details");
   const employee = data?.data.find((e) => e.id === id);

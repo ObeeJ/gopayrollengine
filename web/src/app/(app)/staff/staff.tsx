@@ -124,7 +124,7 @@ export function Staff() {
               keyOf={(e) => e.id}
               columns={[
                 // the link covers the whole row, so a tap anywhere opens the person
-                { head: "Name", phone: "title", cell: (e) => <Link href={`/staff/${e.id}`} className="font-semibold after:absolute after:inset-0 hover:underline">{e.name}</Link> },
+                { head: "Name", phone: "title", cell: (e) => <Link href={`/staff/view?id=${encodeURIComponent(e.id)}`} className="font-semibold after:absolute after:inset-0 hover:underline">{e.name}</Link> },
                 { head: "Email", phone: "hide", cell: (e) => <span className="text-body">{e.email}</span> },
                 { head: "Pay", cell: (e) => <span className="font-semibold tabular-nums text-dark">{payLabel(e)}</span> },
                 { head: "Bank account", cell: (e) => <span className="text-body">{bankName(e.bank_code)} · {e.account_number}</span> },

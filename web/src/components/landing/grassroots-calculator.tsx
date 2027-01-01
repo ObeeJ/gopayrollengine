@@ -72,7 +72,7 @@ export function GrassrootsCalculator() {
   useEffect(() => {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
-      void fetch(`${API_URL}/api/v1/public/calculator?staff=${r.count}&salary_naira=${Math.max(1000, Math.round(salaryNaira || 1000))}`, {
+      if (API_URL) void fetch(`${API_URL}/api/v1/public/calculator?staff=${r.count}&salary_naira=${Math.max(1000, Math.round(salaryNaira || 1000))}`, {
         signal: ctrl.signal,
       }).catch(() => {});
     }, 250);

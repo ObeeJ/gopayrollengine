@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.142.0/config-schema.json",
+  // Published only by .github/workflows/web.yml when main changes.
+  "name": "haytcharr",
+  "compatibility_date": "2026-09-26",
+  "workers_dev": true,
+  "preview_urls": false,
+  // When the domain is bought and added to Cloudflare:
+  // "routes": [{ "pattern": "haytcharr.com", "custom_domain": true }, { "pattern": "www.haytcharr.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

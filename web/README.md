@@ -20,7 +20,7 @@ The Go API needs `CORS_ALLOWED_ORIGINS=http://localhost:4041` (see `../.env.exam
 |---|---|
 | Sign in / set password | `/sign-in`, `/set-password` |
 | Overview | `/overview` |
-| Staff (list, add, edit, hardship grant, consent, terminate) | `/staff`, `/staff/new`, `/staff/[id]` |
+| Staff (list, add, edit, hardship grant, consent, terminate) | `/staff`, `/staff/new`, `/staff/view?id=…` |
 | Payroll (run, history, resend failed, resolve stuck, timesheets) | `/payroll` |
 | Policy & Funding (advance rules, hourly pay rules, funding account) | `/policy` |
 | Insights (forecast, staff reliance, compliance report) | `/insights` |
@@ -36,7 +36,7 @@ Design source: the Figma export in `~/Downloads/Untitled.pdf`. Brand: one colour
 pnpm test           # Jest: money maths, forms/rules, API helper, stores, UI components
 pnpm typecheck      # next typegen && tsc
 pnpm lint
-pnpm e2e:mock       # builds the app, runs a browser flow against a fake API (no database)
+pnpm e2e:mock       # builds the app, serves it with wrangler, runs a browser flow against a fake API (no database)
 E2E_EMAIL=… E2E_PASSWORD=… E2E_WEBHOOK_SECRET=… E2E_API_LOG=… pnpm e2e:live
                     # browser -> Next -> real Go API -> Postgres/Redis (see e2e/live.mjs header)
 ```

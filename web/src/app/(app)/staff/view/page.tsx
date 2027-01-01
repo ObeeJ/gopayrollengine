@@ -1,8 +1,12 @@
+import { Suspense } from "react";
 import { StaffDetail } from "./staff-detail";
 
-export const instant = false;
-
-export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]">) {
-  const { id } = await params;
-  return <StaffDetail id={id} />;
+// The id is in the query (?id=…), not the path: the site is built as plain
+// files, and there cannot be one file per staff member.
+export default function StaffDetailPage() {
+  return (
+    <Suspense>
+      <StaffDetail />
+    </Suspense>
+  );
 }

@@ -86,11 +86,23 @@ PROVIDER_TRANSFER_FEE_KOBO=2500
 RECONCILIATION_DRIFT_THRESHOLD_KOBO=100000
 ```
 
-### Frontend Next.js App (`web/`)
-```dotenv
-# Points the browser to your live Go API (no trailing slash)
-NEXT_PUBLIC_API_URL=https://api.haytcharr.com
-```
+### Website (`web/`), on Cloudflare
+GitHub publishes the website by itself every time `main` changes (`.github/workflows/web.yml`), and only
+if its checks pass. It is plain files on Cloudflare Workers, served from their worldwide network.
+
+One-time setup:
+1. In Cloudflare: **My Profile → API Tokens → Create Token → "Edit Cloudflare Workers"**. Copy the token.
+2. Run `gh secret set CLOUDFLARE_API_TOKEN` in the project folder and paste it when asked.
+3. Run `gh variable set CLOUDFLARE_ACCOUNT_ID` and paste the account ID (it is shown by `wrangler whoami`).
+
+When the API server is live:
+1. Run `gh variable set NEXT_PUBLIC_API_URL` with its address, for example `https://api.haytcharr.com`. Until then
+   the website says accounts are not open yet.
+2. Put the website's address in `CORS_ALLOWED_ORIGINS` on the API server.
+3. Run the **Website** workflow once from GitHub's Actions tab, because the address is built into the files.
+
+When the domain is on Cloudflare: turn on the `routes` line in `web/wrangler.jsonc`, then in the dashboard for that
+domain turn on **Security → Bots → Bot Fight Mode**. It does not work on a `workers.dev` address.
 
 ---
 

@@ -2,8 +2,9 @@ import { useAuth } from "@/stores/auth";
 
 // The browser talks to the Go API directly (no Next.js proxy in between).
 // The API must list this app's origin in CORS_ALLOWED_ORIGINS.
+// A published build without an address must not guess one: "" means not open yet.
 export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
+  process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:8080")
 ).replace(/\/$/, "");
 
 /** Page navigation lives behind an object so tests can observe it (jsdom cannot navigate). */
@@ -43,6 +44,7 @@ type Options = {
 };
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  if (!API_URL) throw new ApiError(0, "Haytcharr accounts are not open yet. Please check back soon.");
   const token = opts.public ? null : useAuth.getState().session?.token;
   let res: Response;
   try {

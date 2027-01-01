@@ -1,0 +1,84 @@
+name: Website
+
+# Checks the website on every pull request and publishes it to Cloudflare when
+# main changes. Setup, once: a CLOUDFLARE_API_TOKEN secret (see docs/LAUNCH_CHECKLIST.md).
+on:
+  push:
+    branches: ["main"]
+    paths: ["web/**", ".github/workflows/web.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["web/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Website checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:ci
+      - name: Walk through the site in a real browser
+        run: |
+          npm install -g wrangler@4.142.0
+          pnpm exec playwright-core install --with-deps chromium
+          SHOTS="$RUNNER_TEMP" pnpm e2e:mock
+      - name: Build
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: web/out
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    name: Publish to Cloudflare
+    # Never from a pull request: only what is on main goes live.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time, and never cut off half-way.
+    concurrency:
+      group: website-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: website
+          path: web/out
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Publish
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN secret first (docs/LAUNCH_CHECKLIST.md)."; exit 1
+          fi
+          npx --yes wrangler@4.142.0 deploy

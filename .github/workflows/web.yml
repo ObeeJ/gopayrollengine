@@ -42,4 +42,4 @@ jobs:
           pnpm exec playwright-core install --with-deps chromium
           SHOTS="$RUNNER_TEMP" pnpm e2e:mock
       - name: Build
-        run: pnpm build
+        run: pnpm build && pnpm check:photos

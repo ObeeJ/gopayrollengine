@@ -17,7 +17,7 @@ export function Dictionary() {
             haytch<span className="font-extrabold text-brand">ar</span><span className="font-extrabold text-accent">r</span>
           </h2>
           <p className="mt-2 text-lg text-body">
-            <span lang="en-GB-fonipa" className="font-sans text-dark">/ˌeɪtʃ ˈɑː/</span>
+            <span lang="en-US-fonipa" className="font-sans text-dark">/ˌeɪtʃ ˈɑːr/</span>
             <span className="mx-2" aria-hidden="true">·</span>
             <span>say “aitch-ar”, like <strong className="font-semibold text-dark">HR</strong></span>
           </p>

@@ -42,9 +42,11 @@ export default function AboutPage() {
         <Reveal className="grid gap-6 border-t border-dark pt-8 lg:grid-cols-2 lg:gap-16">
           <p className={BIG}>Two good people, both stuck. And the money was there all along.</p>
           <div className={`${TEXT} space-y-5`}>
-            <p>That is what bothered us. He had earned it. She was going to pay it. The only thing standing between them was a date on the calendar, and a lot of stressful work on that date.</p>
+            <p>We started Haytcharr because too many people take loans with heavy interest just to reach payday. But we did not want to build a nicer loan. The loan is only the sign. The real problem is how payday works.</p>
+            <p>He had earned it. She was going to pay it. The only thing standing between them was a date on the calendar, and a lot of stressful work on that date.</p>
             <p>So we put the two problems together. If one place knows what each person has earned, and also sends the salary, then a worker can collect some of it early and it sorts itself out on payday. No notebook. No awkward talk. No loan.</p>
             <p>And because nobody has to chase anybody, there is no reason to charge the worker. So we don&apos;t.</p>
+            <p className="font-semibold text-dark">Early pay is only one part. Salaries, tax, payslips and work hours are in the same place, and we are still building. We want payday to be a good day for everybody in the business.</p>
           </div>
         </Reveal>
       </section>

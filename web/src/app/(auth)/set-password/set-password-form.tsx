@@ -4,9 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AUTH_TITLE, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/field";
+import { Words } from "@/components/ui/motion";
 import { useChangePassword } from "@/hooks/use-change-password";
 import { ApiError } from "@/lib/api";
 import { type SetPasswordValues, setPasswordSchema } from "@/lib/schemas/auth";
@@ -66,13 +67,9 @@ export function SetPasswordForm() {
   if (!ready || !session) return null;
 
   return (
-    <AuthShell
-      heroTitle="One more step before you start."
-      heroBody="You signed in with a temporary password. Choose your own so that only you know it."
-    >
-      <p className="text-base font-light text-body">Almost there</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">Set your password</h1>
-      <p className="mt-3 text-base font-light leading-relaxed text-body">You can continue once this is done.</p>
+    <AuthShell scene="password">
+      <Words as="h1" className={AUTH_TITLE} text="Set your password" />
+      <p className="mt-3 text-base font-light leading-relaxed text-body">Choose one that only you know. Then you are in.</p>
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">
         <PasswordField

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AUTH_TITLE, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { FieldError, SelectField, TextField } from "@/components/ui/field";
+import { Words } from "@/components/ui/motion";
 import { useD2CSignup } from "@/hooks/worker";
 import { ApiError } from "@/lib/api";
 import { BANKS } from "@/lib/banks";
@@ -27,12 +28,8 @@ export function D2CJoin() {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <AuthShell
-      heroTitle="Get early pay even before your boss joins."
-      heroBody="Connect the bank account where your salary lands. We check your regular payday and let you collect earned pay safely."
-    >
-      <p className="text-base font-light text-body">Direct worker account</p>
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-dark">Join as a worker</h1>
+    <AuthShell scene="worker" who="worker">
+      <Words as="h1" className={AUTH_TITLE} text="Join by yourself" />
       <p className="mt-2 text-sm leading-relaxed text-body">
         Already added by your employer?{" "}
         <Link href="/worker/sign-in" className="font-semibold text-brand hover:underline">
@@ -114,7 +111,12 @@ export function D2CJoin() {
           onChange={(e) => setBvn(e.target.value.replace(/\D/g, "").slice(0, 11))}
         />
 
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface p-3 text-xs text-body">
+        <p className="text-sm text-body">
+          We use your BVN once, to check it is really you. We do not keep the number.{" "}
+          <Link href="/privacy" className="font-semibold text-brand-dark hover:underline">How we use your details</Link>
+        </p>
+
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface p-3 text-sm text-body">
           <input
             type="checkbox"
             checked={accepted}

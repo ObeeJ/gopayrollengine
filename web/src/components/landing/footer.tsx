@@ -60,7 +60,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-2 border-t border-line pb-24 pt-6 text-sm text-body md:flex-row md:pb-6 md:pr-20 md:justify-between">
           <p>© 2027 Haytcharr</p>
-          <p className="max-w-3xl md:text-right">Names and amounts are examples. Photos by Nappy, not customers. Logos belong to their owners. Voice made with Piper from <a className="underline" href="https://www.openslr.org/109/">Cori Samuel’s LibriVox recordings (Hi-Fi TTS, CC BY 4.0)</a>.</p>
+          <p className="max-w-3xl md:text-right">Names and amounts are examples. Photos by Nappy, not customers. Logos belong to their owners.</p>
         </div>
       </div>
     </footer>

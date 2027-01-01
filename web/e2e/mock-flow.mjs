@@ -191,7 +191,7 @@ await phone.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
 await phone.getByRole("button", { name: "Back to top" }).click();
 await phone.waitForFunction(() => window.scrollY === 0);
 t.check("the coin button takes you back to the top", true);
-const sound = await phone.request.get(BASE + "/audio/haytcharr-hr.mp3");
+const sound = await phone.request.get(BASE + "/audio/haytcharr-us.mp3");
 t.check("the recording of the name is served", sound.ok() && (await sound.body()).length > 3000);
 await phone.close();
 

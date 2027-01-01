@@ -3,15 +3,15 @@
 import { Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-const SOUND = "/audio/haytcharr-hr.mp3";
+const SOUND = "/audio/haytcharr-us.mp3";
 
-/** If the recording cannot play, let the device say the two letters, in a British voice when it has one. */
+/** If the recording cannot play, let the device say the two letters, in an American voice when it has one, so the R is heard. */
 function speakInstead(done: () => void) {
   if (typeof window.speechSynthesis === "undefined") return false;
   const line = new SpeechSynthesisUtterance("H. R.");
-  const british = window.speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === "en-GB");
-  line.lang = "en-GB";
-  line.voice = british.find((v) => /female|kate|serena|martha|sonia|libby|hazel|susan/i.test(v.name)) ?? british[0] ?? null;
+  const american = window.speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === "en-US");
+  line.lang = "en-US";
+  line.voice = american.find((v) => /female|samantha|zira|jenny|aria|ava|allison/i.test(v.name)) ?? american[0] ?? null;
   line.rate = 0.85;
   line.onend = done;
   line.onerror = done;
@@ -20,7 +20,10 @@ function speakInstead(done: () => void) {
   return true;
 }
 
-/** Plays how the name is said: a recorded British woman's voice, so it sounds the same on every phone and computer. */
+/**
+ * Plays how the name is said: a real woman saying H, then R with the R sounded, the same on every phone and computer.
+ * Recording: "Flame, not lame" on Wikimedia Commons (Lingua Libre), CC0, so no credit is required.
+ */
 export function SayIt({ compact = false }: { compact?: boolean }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [state, setState] = useState<"idle" | "playing" | "failed">("idle");

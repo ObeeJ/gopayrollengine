@@ -4,6 +4,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -42,6 +43,19 @@ func TestAddBill_RejectsInvalidInput(t *testing.T) {
 
 	_, err = svc.AddBill(context.Background(), orgID, employeeID, "Rent", money.FromNaira(1_000), 32)
 	require.ErrorIs(t, err, ErrInvalidBill, "due_day out of range")
+}
+
+// A worker with no bills must get [] and not null: the worker page reads
+// bills.length, so null crashed it for every new worker.
+func TestBillTimingPlan_NoBillsIsAnEmptyListNotNull(t *testing.T) {
+	skipIfNoDB(t)
+	orgID, employeeID := seedWorker(t, money.FromNaira(300_000))
+
+	plan, err := newTestEWA().GetBillTimingPlan(context.Background(), orgID, employeeID, time.Now())
+	require.NoError(t, err)
+	got, err := json.Marshal(plan)
+	require.NoError(t, err)
+	assert.Contains(t, string(got), `"bills":[]`)
 }
 
 func TestRemoveBill_DeactivatesAndDropsFromList(t *testing.T) {

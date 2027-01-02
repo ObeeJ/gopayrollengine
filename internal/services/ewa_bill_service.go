@@ -144,7 +144,10 @@ func (s *EWAService) GetBillTimingPlan(
 	}
 	sort.Slice(dueList, func(i, j int) bool { return dueList[i].dueDate.Before(dueList[j].dueDate) })
 
-	plan := &BillTimingPlan{AsOf: asOf, NextPayday: nextPayday, Available: el.Available}
+	// Bills starts empty, never nil: nil becomes JSON null, and the worker page
+	// crashes on it for everyone who has not added a bill.
+	plan := &BillTimingPlan{AsOf: asOf, NextPayday: nextPayday, Available: el.Available,
+		Bills: make([]BillTimingEntry, 0, len(dueList))}
 	remaining := el.Available
 	for _, d := range dueList {
 		entry := BillTimingEntry{Bill: d.bill, DueDate: d.dueDate}

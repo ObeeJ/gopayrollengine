@@ -7,6 +7,7 @@ import (
 	"go-payroll-engine/internal/appenv"
 	"log"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -47,16 +48,34 @@ func InitDB() {
 	runMigrations(migrationDSN)
 
 	// Cap connections so 500 concurrent webhooks can't exhaust postgres max_connections.
+	maxOpen, err := maxOpenConns(os.Getenv("DB_MAX_OPEN_CONNS"))
+	if err != nil {
+		log.Fatal("FATAL: ", err)
+	}
 	sqlDB, err := db.DB()
 	if err != nil {
 		log.Fatal("Failed to get underlying sql.DB:", err)
 	}
-	sqlDB.SetMaxOpenConns(25)
-	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(maxOpen)
+	sqlDB.SetMaxIdleConns(min(maxOpen, 10))
 	sqlDB.SetConnMaxLifetime(5 * time.Minute)
 
 	fmt.Println("Database ready.")
 	DB = db
+}
+
+// maxOpenConns reads DB_MAX_OPEN_CONNS. Each process has its own pool, and a
+// hosted pooler caps all of them together, so the total across the API, worker
+// and scheduler (twice over during a deploy, when old and new overlap) must fit.
+func maxOpenConns(raw string) (int, error) {
+	if raw == "" {
+		return 25, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("DB_MAX_OPEN_CONNS must be a whole number above 0, got %q", raw)
+	}
+	return n, nil
 }
 
 // runMigrations — applies pending versioned SQL migrations; reviewable beats AutoMigrate.

@@ -38,13 +38,21 @@ PORT=8080
 # Exact URL of your Next.js frontend (no trailing slash, no wildcard *)
 CORS_ALLOWED_ORIGINS=https://app.haytcharr.com
 
-# Reverse proxy IP/CIDR if behind Cloudflare / Caddy / Render / Nginx
+# Reverse proxy IP/CIDR. REQUIRED behind a host's proxy (Railway, Render, Caddy): without it
+# every visitor counts as one person, and sign-in allows only about 10 tries a minute for everybody.
 # TRUSTED_PROXIES=127.0.0.1
 
 # Database — IMPORTANT: connect the app as `payroll_app` (NOSUPERUSER), NOT `postgres`,
 # so PostgreSQL Row-Level Security (RLS) strictly isolates every business!
-DATABASE_URL=postgres://payroll_app:STRONG_DB_PASSWORD@YOUR_DB_HOST:5432/payroll_db?sslmode=require
-REDIS_URL=redis://:STRONG_REDIS_PASSWORD@YOUR_REDIS_HOST:6379
+# Supabase: use the SESSION pooler (port 5432), not the transaction pooler (6543).
+DATABASE_URL=postgresql://payroll_app.PROJECT_REF:STRONG_DB_PASSWORD@YOUR_POOLER_HOST:5432/postgres?sslmode=require
+# Owner login, used only to apply new migrations each time the server starts.
+MIGRATION_DATABASE_URL=postgresql://postgres.PROJECT_REF:OWNER_PASSWORD@YOUR_POOLER_HOST:5432/postgres?sslmode=require
+# Per running part. API + worker + scheduler, doubled during a deploy, must fit the pooler's limit.
+DB_MAX_OPEN_CONNS=5
+# Host and port only. A redis:// address does not work here.
+REDIS_URL=YOUR_REDIS_HOST:6379
+REDIS_PASSWORD=STRONG_REDIS_PASSWORD
 MIGRATIONS_PATH=file:///internal/db/migrations
 
 # Secrets from Step 1
@@ -66,6 +74,8 @@ PAYSTACK_BASE_URL=https://api.paystack.co
 PAYSTACK_SECRET_KEY=
 
 # Termii SMS (Required so workers receive login OTP codes on their phones!)
+# Ask Termii to whitelist the sender ID for the DND (transactional) route first; codes are sent on that route.
+# Texts carry login codes and pay-change warnings only. Everything less urgent goes by email.
 TERMII_BASE_URL=https://api.ng.termii.com
 TERMII_API_KEY=YOUR_LIVE_TERMII_API_KEY
 TERMII_SENDER_ID=Haytcharr
@@ -85,6 +95,11 @@ PAYROLL_STUCK_AFTER=2h
 PROVIDER_TRANSFER_FEE_KOBO=2500
 RECONCILIATION_DRIFT_THRESHOLD_KOBO=100000
 ```
+
+### Database (Supabase)
+Once per new database, before the first start, run `config/supabase-lockdown.sql` (the command is at the top of that
+file). It shuts Supabase's public key out and creates the `payroll_app` login. After that, migrations are automatic:
+the server applies new ones each time it starts, and refuses to start if one fails.
 
 ### Website (`web/`), on Cloudflare
 Cloudflare watches this GitHub project and publishes the website by itself every time `main` changes. It runs the

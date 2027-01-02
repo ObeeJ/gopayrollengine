@@ -68,6 +68,52 @@ func TestEmployeeUpdate_BankChangeTextsTheWorker(t *testing.T) {
 	assert.Contains(t, got[0].body, "contact your employer")
 }
 
+type recordingMail struct {
+	mu   sync.Mutex
+	sent [][3]string // to, subject, body
+}
+
+func (r *recordingMail) SendEmail(_ context.Context, to, subject, text string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sent = append(r.sent, [3]string{to, subject, text})
+	return nil
+}
+
+func TestEmployeeUpdate_WarningEmailGoesToTheOldAddressEvenIfTextsAreDown(t *testing.T) {
+	skipIfNoDB(t)
+	orgID, empID, _ := workerWithLogin(t)
+	oldEmail := reloadEmployee(t, empID).Email.String()
+	mail := &recordingMail{}
+	svc := &services.EmployeeService{Notifier: &recordingTexts{err: errors.New("gateway down")}, Mailer: mail}
+
+	_, err := svc.UpdateEmployee(context.Background(), orgID, empID, services.EmployeeUpdate{
+		Email: strp("thief@example.com"), AccountNumber: strp("0987654321")}, services.Actor{Name: "admin"})
+	require.NoError(t, err)
+	svc.WaitNotifications()
+
+	require.Len(t, mail.sent, 1)
+	assert.Equal(t, oldEmail, mail.sent[0][0], "not the address set in the same edit")
+	assert.Contains(t, mail.sent[0][2], "4321")
+	assert.NotContains(t, mail.sent[0][2], "0987654321", "never the full account number")
+}
+
+func TestEmployeeUpdate_WorkerWithNoPhoneStillGetsTheEmail(t *testing.T) {
+	skipIfNoDB(t)
+	orgID := seedOrgWithCurrency(t, money.NGN)
+	empID := seedActiveSalaried(t, orgID, "Ngozi", money.FromNaira(180_000))
+	texts, mail := &recordingTexts{}, &recordingMail{}
+	svc := &services.EmployeeService{Notifier: texts, Mailer: mail}
+
+	_, err := svc.UpdateEmployee(context.Background(), orgID, empID,
+		services.EmployeeUpdate{BankCode: strp("011")}, services.Actor{Name: "admin"})
+	require.NoError(t, err)
+	svc.WaitNotifications()
+
+	assert.Empty(t, texts.all())
+	require.Len(t, mail.sent, 1)
+}
+
 func TestEmployeeUpdate_NoTextWhenNothingAboutPayChanges(t *testing.T) {
 	skipIfNoDB(t)
 	orgID, empID, _ := workerWithLogin(t)

@@ -176,7 +176,7 @@ http.createServer((req, res) => {
     }
     if (url === "/api/v1/payroll-policy/") return send(req, res, 200, { overtime_threshold_minutes_per_week: 2400, overtime_multiplier_bps: 15000, night_shift_multiplier_bps: 10000, weekend_shift_multiplier_bps: 10000, holiday_shift_multiplier_bps: 10000 });
     if (url === "/api/v1/users/") {
-      if (req.method === "POST") { const u = { id: "U-2", ...body, is_active: true, must_change_password: true }; state.users.push(u); return send(req, res, 201, { user: u, temporary_password: "K7m-q28x-91vP" }); }
+      if (req.method === "POST") { const u = { id: "U-2", ...body, is_active: true, must_change_password: true }; state.users.push(u); return send(req, res, 201, { user: u, temporary_password: "K7m-q28x-91vP" }); } // gitleaks:allow (made-up password)
       return send(req, res, 200, { users: state.users });
     }
     if (url === "/api/v1/auth/refresh") return send(req, res, 200, { token: "good2" });

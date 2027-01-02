@@ -25,8 +25,13 @@ import (
 
 const (
 	defaultBaseURL = "https://api.ng.termii.com"
-	httpTimeout    = 10 * time.Second
-	maxRespBytes   = 64 << 10
+	// channel is Termii's route for transactional messages. Their "generic"
+	// route is for adverts: it skips Do-Not-Disturb numbers, is blocked on MTN
+	// from 8pm to 8am, and carrying login codes on it can get the sender ID
+	// banned. Termii must whitelist the sender ID for this route first.
+	channel      = "dnd"
+	httpTimeout  = 10 * time.Second
+	maxRespBytes = 64 << 10
 )
 
 // ErrNotConfigured is returned by FromEnv when no gateway credentials are set.
@@ -76,7 +81,7 @@ func (c *Client) SendText(ctx context.Context, phone, text string) error {
 		"from":    c.senderID,
 		"sms":     text,
 		"type":    "plain",
-		"channel": "generic",
+		"channel": channel,
 		"api_key": c.apiKey,
 	})
 	if err != nil {

@@ -25,15 +25,13 @@ type EmployeeHandler struct {
 	ewa         *services.EWAService
 }
 
-// NewEmployeeHandler — wires up the handler with its repository.
-// SetNotifier makes bank-detail and phone changes text the worker; nil disables it.
-func (h *EmployeeHandler) SetNotifier(n services.TextSender) {
-	if n == nil {
-		return
-	}
-	h.employees.Notifier = n
+// SetNotifiers makes bank-detail and phone changes text and email the worker;
+// a nil sender turns that channel off.
+func (h *EmployeeHandler) SetNotifiers(texts services.TextSender, mail services.EmailSender) {
+	h.employees.Notifier, h.employees.Mailer = texts, mail
 }
 
+// NewEmployeeHandler — wires up the handler with its repository.
 func NewEmployeeHandler(r repository.EmployeeRepository, ewa *services.EWAService) *EmployeeHandler {
 	return &EmployeeHandler{repo: r, employees: services.NewEmployeeService(), termination: services.NewEmployeeTerminationService(), ewa: ewa}
 }

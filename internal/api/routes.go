@@ -101,7 +101,7 @@ func SetupRouter() *gin.Engine {
 		ewaService.D2CProvider = d2cProvider
 	}
 	empHandler := handlers.NewEmployeeHandler(empRepo, ewaService)
-	empHandler.SetNotifier(textSender)
+	empHandler.SetNotifiers(textSender, emailSender)
 	payrollService := services.NewPayrollService(payrollRepo, empRepo)
 	payrollHandler := &handlers.PayrollHandler{Service: payrollService}
 	payslipHandler := handlers.NewPayslipHandler(payrollService)

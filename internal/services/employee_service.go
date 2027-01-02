@@ -58,16 +58,19 @@ type TextSender interface {
 
 // EmployeeService owns changes to an existing employee record.
 type EmployeeService struct {
-	// Notifier, when set, texts the worker after a change to where their pay
-	// goes. Best effort: a failed text never fails or rolls back the update.
+	// Notifier and Mailer, when set, text and email the worker after a change
+	// to where their pay goes. Both are used because this is a fraud warning;
+	// a notice that is not urgent should go by email only, since texts cost
+	// money. Best effort: a failed send never fails or rolls back the update.
 	Notifier TextSender
+	Mailer   EmailSender
 	pending  sync.WaitGroup
 }
 
 // NewEmployeeService constructs the service.
 func NewEmployeeService() *EmployeeService { return &EmployeeService{} }
 
-// WaitNotifications blocks until in-flight notification texts finish (tests, shutdown).
+// WaitNotifications blocks until in-flight notices finish (tests, shutdown).
 func (s *EmployeeService) WaitNotifications() { s.pending.Wait() }
 
 // LogTextSender prints texts to the process log. Development/test only —
@@ -79,24 +82,31 @@ func (LogTextSender) SendText(_ context.Context, phone, text string) error {
 	return nil
 }
 
-type textNotice struct{ phone, body string }
+// notice is one warning. Either address may be empty: that channel is skipped.
+type notice struct{ phone, email, subject, body string }
 
 // notify sends after the update has committed, without holding the request.
-func (s *EmployeeService) notify(notices []textNotice) {
-	if s.Notifier == nil {
-		return
-	}
-	for _, n := range notices {
+func (s *EmployeeService) notify(notices []notice) {
+	// Each channel sends on its own, so one being down never stops the other.
+	send := func(to string, deliver func(context.Context) error) {
 		s.pending.Add(1)
-		go func(n textNotice) {
+		go func() {
 			defer s.pending.Done()
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
-			if err := s.Notifier.SendText(ctx, n.phone, n.body); err != nil {
-				// The phone is personal data: log it masked.
-				log.Printf("employee change notice not delivered to %s: %v", models.MaskPII(n.phone), err)
+			if err := deliver(ctx); err != nil {
+				// Phones and emails are personal data: log them masked.
+				log.Printf("employee change notice not delivered to %s: %v", models.MaskPII(to), err)
 			}
-		}(n)
+		}()
+	}
+	for _, n := range notices {
+		if s.Notifier != nil && n.phone != "" {
+			send(n.phone, func(ctx context.Context) error { return s.Notifier.SendText(ctx, n.phone, n.body) })
+		}
+		if s.Mailer != nil && n.email != "" {
+			send(n.email, func(ctx context.Context) error { return s.Mailer.SendEmail(ctx, n.email, n.subject, n.body) })
+		}
 	}
 }
 
@@ -129,7 +139,7 @@ func (s *EmployeeService) UpdateEmployee(
 	}
 
 	var emp models.Employee
-	var notices []textNotice
+	var notices []notice
 	err := models.WithOrgScope(ctx, orgID, func(tx *gorm.DB) error {
 		notices = nil // a retried transaction must not double-notify
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -162,6 +172,9 @@ func (s *EmployeeService) UpdateEmployee(
 				emp.Name = name
 			}
 		}
+		// Warnings go to the address held before this edit: whoever redirects
+		// someone's pay could change the email in the same request.
+		warnEmail := emp.Email.String()
 		if upd.Email != nil {
 			email := strings.TrimSpace(*upd.Email)
 			if !validate.Email(email) {
@@ -250,19 +263,20 @@ func (s *EmployeeService) UpdateEmployee(
 			}
 		}
 
-		if s.Notifier != nil && (bankChanged || phoneChangedFrom != "") {
+		if bankChanged || phoneChangedFrom != "" {
 			var orgName string
 			_ = tx.Model(&models.Organization{}).Where("id = ?", orgID).Select("name").Scan(&orgName).Error
 			if bankChanged {
+				// Find, not First: a worker with no login yet has no phone here,
+				// which is normal. They still get the email.
 				var login models.User
-				if err := tx.Where("employee_id = ?", emp.ID).First(&login).Error; err == nil && login.Phone != "" {
-					notices = append(notices, textNotice{login.Phone, fmt.Sprintf(
-						"Your bank details on %s payroll were changed (account ending %s). If this was not you, contact your employer now.",
-						orgName, last4(emp.AccountNumber.String()))})
-				}
+				_ = tx.Where("employee_id = ?", emp.ID).Limit(1).Find(&login).Error
+				notices = append(notices, notice{login.Phone, warnEmail, "Your bank details were changed", fmt.Sprintf(
+					"Your bank details on %s payroll were changed (account ending %s). If this was not you, contact your employer now.",
+					orgName, last4(emp.AccountNumber.String()))})
 			}
 			if phoneChangedFrom != "" {
-				notices = append(notices, textNotice{phoneChangedFrom, fmt.Sprintf(
+				notices = append(notices, notice{phoneChangedFrom, warnEmail, "Your phone number was changed", fmt.Sprintf(
 					"The phone number on your %s payroll profile was changed. If this was not you, contact your employer now.", orgName)})
 			}
 		}

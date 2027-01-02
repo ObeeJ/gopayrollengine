@@ -47,6 +47,7 @@ func TestSendOTP_SendsExpectedRequest(t *testing.T) {
 	assert.Equal(t, "PAYROLL", got.From)
 	assert.Equal(t, "key-123", got.APIKey)
 	assert.Equal(t, "plain", got.Type)
+	assert.Equal(t, "dnd", got.Channel, "login codes must not use the advert route")
 	assert.Contains(t, got.SMS, "493021")
 }
 
